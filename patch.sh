@@ -49,9 +49,10 @@
 #
 #   ./patch.sh --list-versions
 #
-# lists every app in APPS (or only what_to_patch, if set) with its supported versions
-# and the stock APK a build would use. With GITHUB_STEP_SUMMARY set (GitHub Actions),
-# it also writes a table to the job summary.
+# lists every app in APPS (or only what_to_patch, if set) with its supported versions,
+# the stock APK a build would use and the latest patched release of each of its CI builds
+# (builds.json; releases of $GITHUB_REPOSITORY, default SubhashBose/morphe-builder).
+# With GITHUB_STEP_SUMMARY set (GitHub Actions), it also writes a table to the job summary.
 
 set -eo pipefail
 
@@ -288,12 +289,56 @@ fetch_apk() {
     out "${YELLOW}fetched        : $apk_filename (signed by the publisher)${NC}"
 }
 
+# patched_releases: "<build> <version> <url>" of the newest patched release of each build
+# (CI tags them <YYYY-MM-DD_HHMMSS>-<build>, titled <build>-<version>), by publish time
+patched_releases() {
+    local page=1 json all="[]"
+    while :; do
+        json=$(gh_api "repos/$release_repo/releases?per_page=100&page=$page") || return 1
+        all=$(jq -ce --argjson a "$all" 'if type == "array" then $a + . else error end' <<<"$json") || return 1
+        [ "$(jq length <<<"$json")" -eq 100 ] || break
+        page=$((page + 1))
+    done
+    jq -r '[.[] | select((.draft | not) and (.tag_name | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}-.")))
+            | .build = .tag_name[18:]]
+        | group_by(.build) | map(sort_by(.published_at, .tag_name) | last) | .[]
+        | .build as $b | "\($b) \((.name // "") | ltrimstr($b + "-") | if . == "" then "?" else . end) \(.html_url)"' <<<"$all"
+}
+
+# patched_cell <app>: sets patched_md (table cell) and patched_txt (terminal) from $patched:
+# the latest version of each build of <app> in builds.json, prefixed by the build name when
+# the app has several
+patched_cell() {
+    local builds b ver url md txt
+    patched_md=""
+    patched_txt=""
+    builds=$(jq -r --arg a "$1" '.[] | select(.app == $a) | .name' "$script_dir/builds.json" 2>/dev/null) || builds=""
+    if [ -z "$builds" ]; then
+        patched_md="-"; patched_txt="not built by CI"; return
+    elif [ "$patched" = "?" ]; then
+        patched_md="?"; patched_txt="? (could not list the releases of $release_repo)"; return
+    fi
+    for b in $builds; do
+        read -r _ ver url < <(awk -v b="$b" '$1 == b' <<<"$patched") || true
+        [ "$(wc -w <<<"$builds")" -gt 1 ] && { md="$b "; txt="$b "; } || { md=""; txt=""; }
+        if [ -n "$ver" ]; then
+            md+="[$ver]($url)"; txt+="$ver"
+        else
+            md+="none"; txt+="none"
+        fi
+        patched_md+="${patched_md:+<br>}$md"
+        patched_txt+="${patched_txt:+, }$txt"
+    done
+}
+
 list_versions() {
-    local apps app summary="" line v n use top list
+    local apps app summary="" line v n use top list patched patched_md patched_txt
     setup
     apps=${what_to_patch:-$(app_names)}
-    summary="| App | Patches | Supported versions (newest first, number of patches) | Stock APK a build uses |"$'\n'
-    summary+="|---|---|---|---|"$'\n'
+    release_repo=${GITHUB_REPOSITORY:-SubhashBose/morphe-builder}
+    patched=$(patched_releases) || patched="?"
+    summary="| App | Patches | Supported versions (newest first, number of patches) | Stock APK a build uses | Latest patched |"$'\n'
+    summary+="|---|---|---|---|---|"$'\n'
     for app in $apps; do
         app_info "$app" || die "'$app' is not in APPS, exiting!"
         get_patches "${patches_repo:-$app_patches_repo}" "$patches_tag"
@@ -324,22 +369,25 @@ list_versions() {
             line="none uploaded: upload \`$apk_prefix-${list%% *}.apk\`"
         fi
         out "    build uses: ${line//\`/}"
-        summary+="| $app | $([ -f "${patches_repo:-$app_patches_repo}" ] && echo "$bundle_file" || echo "${patches_repo:-$app_patches_repo} $bundle_tag") | $list | $line |"$'\n'
+        patched_cell "$app"
+        out "    latest patched: $patched_txt"
+        summary+="| $app | $([ -f "${patches_repo:-$app_patches_repo}" ] && echo "$bundle_file" || echo "${patches_repo:-$app_patches_repo} $bundle_tag") | $list | $line | $patched_md |"$'\n'
     done
     if [ -n "$GITHUB_STEP_SUMMARY" ]; then
-        { echo "## Supported app versions"; echo; echo "Morphe CLI $cli_tag, stock APKs from \`$apk_repo\`."; echo
+        { echo "## Supported app versions"; echo
+          echo "Morphe CLI $cli_tag, stock APKs from \`$apk_repo\`, patched releases from \`$release_repo\`."; echo
           printf '%s' "$summary"; } >> "$GITHUB_STEP_SUMMARY"
     fi
 }
 
 main() {
+    script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
     if [ "$1" = --list-versions ]; then
         list_versions
         return
     fi
     [ $# -eq 0 ] || die "unknown argument '$1' (settings are environment variables, see the top of patch.sh), exiting!"
 
-    script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
     : "${what_to_patch:=youtube}"
     if [ "$what_to_patch" = custom ]; then
         package=

@@ -1,6 +1,7 @@
 name: Supported versions
 # Lists, for every app in patch.sh's APPS table, the versions the latest patches support
-# and which uploaded stock APK a CI build would use. The table is in the run's summary.
+# which uploaded stock APK a CI build would use and the latest patched release of each build.
+# The table is in the run's summary.
 on:
   workflow_dispatch:
     inputs:

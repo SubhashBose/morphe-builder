@@ -1,0 +1,14 @@
+[
+  { "name": "youtube", "app": "youtube",
+    "args": "-d 'Theme'" },
+  { "name": "youtube-black", "app": "youtube",
+    "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
+  { "name": "music", "app": "youtube-music", "out": "yt-music",
+    "args": "-e 'Custom branding' -OcustomName='YT Music Premium' -OcustomIcon='./YTMusic-IconSet'" },
+  { "name": "photos", "app": "google-photos", "args": "",
+    "app_name": "Photos Premium" },
+  { "name": "mygate", "app": "mygate", "args": "",
+    "app_name": "mygate Premium" },
+  { "name": "spotify", "app": "spotify", "args": "",
+    "app_name": "Spotify Premium" }
+]

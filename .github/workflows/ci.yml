@@ -75,34 +75,19 @@ jobs:
       builds: ${{ steps.builds.outputs.builds }}
       timestamp: ${{ steps.builds.outputs.timestamp }}
     steps:
+      - uses: actions/checkout@v4
       - name: Select the apps to build
         id: builds
         env:
           INPUTS: ${{ toJSON(inputs) }}
         run: |
-          # One entry per build:
+          # builds.json (also read by patch.sh --list-versions) has one entry per build:
           #   name      build name: the app checkbox above, the artifact morphe-<name> and the
           #             release <timestamp>-<name>, titled <name>-<version>
           #   app       patch.sh what_to_patch
           #   out       apk file name morphe-<out>-<version>.apk (default: app)
           #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
           #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
-          cat > builds.json <<'EOF'
-          [
-            { "name": "youtube", "app": "youtube",
-              "args": "-d 'Theme'" },
-            { "name": "youtube-black", "app": "youtube",
-              "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
-            { "name": "music", "app": "youtube-music", "out": "yt-music",
-              "args": "-e 'Custom branding' -OcustomName='YT Music Premium' -OcustomIcon='./YTMusic-IconSet'" },
-            { "name": "photos", "app": "google-photos", "args": "",
-              "app_name": "Photos Premium" },
-            { "name": "mygate", "app": "mygate", "args": "",
-              "app_name": "mygate Premium" },
-            { "name": "spotify", "app": "spotify", "args": "",
-              "app_name": "Spotify Premium" }
-          ]
-          EOF
           # unticked apps are left out; runs without inputs (not "Run workflow") build all
           builds=$(jq -c --argjson in "${INPUTS:-null}" '[.[] | select(($in // {})[.name] != false)]' builds.json)
           echo "builds: $builds"

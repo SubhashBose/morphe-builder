@@ -98,6 +98,8 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, music (youtube-music), photos
   (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  The builds (name, patch.sh app, extra Morphe arguments, launcher name) are in `builds.json`;
+  a new build there also needs its checkbox in `ci.yml`'s inputs.
   "Run workflow" has optional inputs:
   - a checkbox per app (all ticked by default): unticked apps are not built;
   - **versions**, stock versions per app (patch.sh names) such as `mygate=7.42.0 youtube=21.40.1`.
@@ -116,7 +118,8 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 - **Push release** (`push-release.yml`): publishes the apks of the last CI run's artifacts.
 - **Supported versions** (`versions.yml`): run it to see, in the run's summary, the
   versions the latest patches support for each app and which uploaded stock apk a
-  build would use (or which one to upload). Optional input: one app.
+  build would use (or which one to upload), and the latest patched release of each of
+  its builds (from `builds.json`). Optional input: one app.
 - **Get latest patches release version** (`check.yml`): records the latest bundle
   versions in `release-versions/patches-latest.md`.
 
