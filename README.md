@@ -53,6 +53,7 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 | `additional_args` | | extra `morphe patch` arguments |
 | `app_name` | | launcher name via our **Custom app name** patch (for apps without **Custom branding**, e.g. photos; needs a JDK) |
 | `defaults_file` | `default-settings/<app>.txt` if it exists | in-app setting defaults, see below; `none` = off |
+| `apkget_proxy` | | HTTP/SOCKS proxy URL for apkget (`-proxy`); CI uses the `PROXY_ADDRESS` secret |
 | `apkget` | `auto` | `auto`: fetch the newest supported version with apkget when it is not uploaded (see below); `0`: only uploaded apks |
 | `GITHUB_TOKEN` | | avoids GitHub API rate limits |
 | `MORPHE_DATA_DIR` | `./morphe-data` | Morphe's data folder (default keystore, temp files) |

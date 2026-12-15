@@ -158,6 +158,8 @@ jobs:
           app_name: ${{ matrix.app_name }}
           output_name: ${{ matrix.out || matrix.app }}
           GITHUB_TOKEN: ${{ github.token }}
+          # proxy for apkget's downloads from the mirrors (optional secret)
+          apkget_proxy: ${{ secrets.PROXY_ADDRESS }}
           MATRIX_ARGS: ${{ matrix.args }}
           VERSIONS: ${{ inputs.versions }}
           force: ${{ inputs.force && '1' || '0' }}

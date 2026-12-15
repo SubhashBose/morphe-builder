@@ -40,6 +40,8 @@
 #                     unofficial mirrors with apkget (github.com/SubhashBose/apkget) and use it
 #                     only if it is signed by the app's publisher (PUBLISHER_CERTS below).
 #                     Needs python3 and unzip. 0: only use uploaded APKs.
+#   apkget_proxy      HTTP or SOCKS proxy URL for apkget (its -proxy flag), e.g.
+#                     socks5://user:pass@host:1080. CI sets it from the PROXY_ADDRESS secret.
 #   GITHUB_TOKEN      optional, avoids GitHub API rate limits
 #   MORPHE_DATA_DIR   Morphe data folder (keystore, temp files). Default: ./morphe-data
 #
@@ -262,9 +264,10 @@ fetch_apk() {
     command -v unzip >/dev/null || command -v apkget >/dev/null ||
         { out "${RED}apkget fallback needs unzip${NC}"; return 1; }
     ensure_apkget || { out "${RED}apkget is not available for this system${NC}"; return 1; }
-    out "${BLUE}fetching $package $v with apkget (unofficial mirrors)${NC}"
+    out "${BLUE}fetching $package $v with apkget (unofficial mirrors)${apkget_proxy:+ through the proxy}${NC}"
     dir=$(mktemp -d)
-    if ! path=$("$apkget_bin" -output "$dir" -version "$v" "$package" | tail -n1) || [ ! -f "$path" ]; then
+    if ! path=$("$apkget_bin" ${apkget_proxy:+-proxy "$apkget_proxy"} -output "$dir" -version "$v" "$package" |
+        tail -n1) || [ ! -f "$path" ]; then
         out "${RED}apkget could not fetch $package $v${NC}"
         rm -rf "$dir"
         return 1

@@ -57,6 +57,7 @@ jobs:
       - name: Test by building morphe youtube on Ubuntu
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          apkget_proxy: ${{ secrets.PROXY_ADDRESS }}
         run: bash patch.sh
       - name: Check if morphe-youtube apk is created
         run: ls -l morphe-youtube-*.apk
