@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #---------------------------------------------------------------#
-#  morphe-creator: patch apps with Morphe CLI + Morphe patches  #
+#  morphe-builder: patch apps with Morphe CLI + Morphe patches  #
 #---------------------------------------------------------------#
 #  deps: bash, curl, jq, java (21+); javac for default settings #
 #---------------------------------------------------------------#
@@ -15,8 +15,8 @@
 #   apk_filename      local stock APK (.apk/.apkm/.xapk/.apks). Required for "custom";
 #                     for other apps it skips the download and the version lookup.
 #   apk_repo          GitHub repo whose releases hold the stock APKs, one release per app,
-#                     tagged with the app name (youtube, youtube-music, google-photos).
-#                     Default: $GITHUB_REPOSITORY or SubhashBose/morphe-creator
+#                     tagged stock-<app> (stock-youtube, stock-youtube-music, ...).
+#                     Default: $GITHUB_REPOSITORY or SubhashBose/morphe-builder
 #   patches_repo      GitHub repo with the .mpp patches bundle, or a local .mpp file.
 #                     Default: MorpheApp/morphe-patches (RookieEnough/De-Vanced for google-photos)
 #   patches_tag       release tag of patches_repo to use. Default: latest release
@@ -53,7 +53,7 @@
 
 set -eo pipefail
 
-# Apps: name (what_to_patch, also the stock APK release tag), package, stock APK file
+# Apps: name (what_to_patch; the stock APK release is tagged stock-<name>), package, stock APK file
 # prefix (<prefix>-<version>.apk), default patches repo. A new row is patched and listed.
 APPS="
 youtube        com.google.android.youtube             YouTube        MorpheApp/morphe-patches
@@ -150,7 +150,7 @@ app_info() {
 can_fetch() { [ "${apkget:-auto}" != 0 ] && [ -n "$app_cert" ]; }
 
 setup() {
-    : "${apk_repo:=${GITHUB_REPOSITORY:-SubhashBose/morphe-creator}}"
+    : "${apk_repo:=${GITHUB_REPOSITORY:-SubhashBose/morphe-builder}}"
     : "${force:=0}"
     : "${MORPHE_DATA_DIR:=$PWD/morphe-data}"
     export MORPHE_DATA_DIR
@@ -195,9 +195,9 @@ supported_versions() {
         sort -k1,1Vr
 }
 
-# stock_assets <app>: "<name> <url>" of the stock APKs in the $apk_repo release tagged <app>
+# stock_assets <app>: "<name> <url>" of the stock APKs in the $apk_repo release tagged stock-<app>
 stock_assets() {
-    gh_api "repos/$apk_repo/releases/tags/$1" | jq -r '.assets[] | "\(.name) \(.browser_download_url)"'
+    gh_api "repos/$apk_repo/releases/tags/stock-$1" | jq -r '.assets[] | "\(.name) \(.browser_download_url)"'
 }
 
 asset_for() { # <version> -> "<name> <url>" from $assets, for $apk_prefix
@@ -316,7 +316,7 @@ list_versions() {
         elif [ -n "$use" ]; then
             line="$use"
         elif [ -z "$assets" ]; then
-            line="no \`$app\` release in $apk_repo"
+            line="no \`stock-$app\` release in $apk_repo"
         else
             line="none uploaded: upload \`$apk_prefix-${list%% *}.apk\`"
         fi
@@ -372,10 +372,10 @@ main() {
         [ "${#supported[@]}" -gt 0 ] || die "the patches support no version of $package, exiting!"
         out "${YELLOW}supported      : ${supported[*]}${NC}"
 
-        # stock apks uploaded to $apk_repo, release tag = $what_to_patch
+        # stock apks uploaded to $apk_repo, release tag = stock-$what_to_patch
         if ! assets=$(stock_assets "$what_to_patch"); then
-            can_fetch || die "getting stock apks from $apk_repo release '$what_to_patch' failed, exiting!"
-            out "${RED}no stock apks from $apk_repo release '$what_to_patch'${NC}"
+            can_fetch || die "getting stock apks from $apk_repo release 'stock-$what_to_patch' failed, exiting!"
+            out "${RED}no stock apks from $apk_repo release 'stock-$what_to_patch'${NC}"
             assets=""
         fi
         available=$(uploaded_versions)
@@ -398,7 +398,7 @@ main() {
                     out "${RED}$apk_prefix-$newest is not uploaded$(can_fetch && echo " and apkget could not fetch it"): using the uploaded $apk_version${NC}"
             fi
             if [ -z "$apk_version" ]; then
-                out "${RED}none of the supported $what_to_patch versions is uploaded to https://github.com/$apk_repo/releases/tag/$what_to_patch${NC}"
+                out "${RED}none of the supported $what_to_patch versions is uploaded to https://github.com/$apk_repo/releases/tag/stock-$what_to_patch${NC}"
                 out "${RED}  supported : ${supported[*]}${NC}"
                 out "${RED}  uploaded  : $(echo $available)${NC}"
                 out "${RED}upload $apk_prefix-${supported[0]}.apk (or .apkm) there, or run with force=1 to patch the newest uploaded one${NC}"
@@ -421,7 +421,7 @@ main() {
             elif can_fetch && fetch_apk "$apk_version"; then
                 fetched=1
             else
-                die "$apk_prefix-$apk_version is not uploaded to $apk_repo release '$what_to_patch'$(can_fetch && echo " and apkget could not fetch it"), exiting!"
+                die "$apk_prefix-$apk_version is not uploaded to $apk_repo release 'stock-$what_to_patch'$(can_fetch && echo " and apkget could not fetch it"), exiting!"
             fi
         fi
     fi

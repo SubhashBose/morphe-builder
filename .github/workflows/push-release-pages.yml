@@ -11,20 +11,43 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download artifact
-        id: download-artifact
-        uses: dawidd6/action-download-artifact@v9
-        with:
-            workflow: ci.yml
-      
-      - name: Create tag
+      - uses: actions/checkout@v4  # for release-zip.sh
+
+      - name: Get the newest apk of each app
         id: create_tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
+          # builds (ci.yml names) on the page; youtube is left out as before: its apk has the
+          # same name as youtube-black's
+          PAGE_APPS: youtube-black music photos mygate spotify microg
         run: |
-          rm -rf ./morphe-youtube
-          mv -f ./*/*.apk .
-          ls -l
+          [ -n "$PAGEBALL_PASS" ] || { echo "::error::the PAGEBALL_PASS secret is not set"; exit 1; }
+          # all releases; the build releases are tagged <YYYY-MM-DD_HHMMSS>-<name>
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s 'add // []' > releases.json
+          found=0
+          for app in $PAGE_APPS; do
+            # the newest by creation time, not the highest version
+            tag=$(jq -r --arg app "$app" '
+              [.[] | select((.draft | not) and (.tag_name | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}-" + $app + "$")))]
+              | sort_by(.created_at) | last | .tag_name // empty' releases.json)
+            if [ -z "$tag" ]; then
+              echo "::warning::no release of $app: left off the page"
+              continue
+            fi
+            mkdir -p "dl/$app"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "dl/$app"
+            apk=$(bash release-zip.sh unpack dl/$app/*.zip .)
+            echo "$app: $tag -> $apk"
+            echo "- $app: \`$tag\` $(basename "$apk")" >> "$GITHUB_STEP_SUMMARY"
+            found=$((found + 1))
+          done
+          rm -rf dl releases.json
+          [ "$found" -gt 0 ] || { echo "::error::no app release found"; exit 1; }
+          ls -l *.apk
           tag=$(date +%Y-%m-%d_%H%M%S)
           echo "tag=$tag" >> $GITHUB_OUTPUT
+
       - name: Create zipball
         run: |
             mkdir pageball

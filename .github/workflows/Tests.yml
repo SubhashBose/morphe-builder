@@ -5,6 +5,46 @@ on:
   #    - '*.sh'
   workflow_dispatch:
 jobs:
+  release-zip:
+    # release-zip.sh on the runner: a dummy apk round trip, then the newest real release
+    # (if any) opened with the PAGEBALL_PASS secret
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Round trip with a test password
+        env:
+          PAGEBALL_PASS: 'test pa$$ "word"'
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          command -v 7z
+          mkdir out
+          head -c 300000 /dev/urandom > morphe-test-1.2.3.apk
+          zip=$(bash release-zip.sh pack morphe-test-1.2.3.apk)
+          want=$(printf '%s%s' "$PAGEBALL_PASS" morphe-test-1.2.3.apk | md5sum | awk '{ print $1 ".zip" }')
+          echo "zip: $zip"
+          [ "$(basename "$zip")" = "$want" ] || fail "zip name is not $want"
+          listing=$(7z l -slt -p"$PAGEBALL_PASS" "$zip")
+          grep -E '^(Path|Encrypted|Method) = ' <<<"$listing"
+          grep -q '^Method = .*AES-256' <<<"$listing" || fail "not AES-256"
+          grep -q 'morphe-test' <<<"$listing" && fail "the apk name is visible in the zip"
+          bash release-zip.sh unpack "$zip" out
+          cmp morphe-test-1.2.3.apk out/morphe-test-1.2.3.apk || fail "unpacked apk differs"
+          if PAGEBALL_PASS=wrong bash release-zip.sh unpack "$zip" out; then fail "opened with a wrong password"; fi
+          echo "round trip ok"
+      - name: Open the newest real release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
+        run: |
+          [ -n "$PAGEBALL_PASS" ] || { echo "::warning::PAGEBALL_PASS is not set: skipped"; exit 0; }
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r '
+            [.[] | select(.tag_name | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}-"))] | sort_by(.created_at) | last | .tag_name // empty')
+          [ -n "$tag" ] || { echo "no build release yet: skipped"; exit 0; }
+          mkdir -p real && gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir real
+          apk=$(bash release-zip.sh unpack real/*.zip real)
+          echo "$tag -> $apk"
+          echo "$tag opens to \`$(basename "$apk")\`" >> "$GITHUB_STEP_SUMMARY"
+          unzip -l "$apk" AndroidManifest.xml
   linux:
     runs-on: ubuntu-latest
     steps:

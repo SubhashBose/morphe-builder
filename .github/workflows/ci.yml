@@ -5,11 +5,42 @@ on:
 #      - 'release-versions/*'
   workflow_dispatch:
     inputs:
+      # apps to build: the ids are the build names in the prepare job below
+      youtube:
+        description: 'YouTube'
+        type: boolean
+        default: true
+      youtube-black:
+        description: 'YouTube (black theme)'
+        type: boolean
+        default: true
+      music:
+        description: 'YouTube Music'
+        type: boolean
+        default: true
+      photos:
+        description: 'Google Photos'
+        type: boolean
+        default: true
+      mygate:
+        description: 'MyGate'
+        type: boolean
+        default: true
+      spotify:
+        description: 'Spotify'
+        type: boolean
+        default: true
+      microg:
+        description: 'MicroG-RE'
+        type: boolean
+        default: true
       versions:
         description: >-
-          Stock versions to build, per app, e.g. "mygate=7.42.0 youtube=21.40.1".
-          Apps not listed use the newest supported version (uploaded, else apkget,
-          else the newest supported uploaded one).
+          Stock versions to build, per app (patch.sh names: youtube, youtube-music,
+          google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1". A version
+          missing from its stock-<app> release is fetched with apkget. Apps not listed use
+          the newest supported version (uploaded, else apkget, else the newest supported
+          uploaded one).
         type: string
         default: ''
       force:
@@ -38,38 +69,56 @@ env:
     -OcustomIcon='./YouTube-IconSet'
 
 jobs:
-  build:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      builds: ${{ steps.builds.outputs.builds }}
+      timestamp: ${{ steps.builds.outputs.timestamp }}
+    steps:
+      - name: Select the apps to build
+        id: builds
+        env:
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          # One entry per build:
+          #   name      build name: the app checkbox above, the artifact morphe-<name> and the
+          #             release <timestamp>-<name>, titled <name>-<version>
+          #   app       patch.sh what_to_patch
+          #   out       apk file name morphe-<out>-<version>.apk (default: app)
+          #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
+          #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
+          cat > builds.json <<'EOF'
+          [
+            { "name": "youtube", "app": "youtube",
+              "args": "-d 'Theme'" },
+            { "name": "youtube-black", "app": "youtube",
+              "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
+            { "name": "music", "app": "youtube-music", "out": "yt-music",
+              "args": "-e 'Custom branding' -OcustomName='YT Music Premium' -OcustomIcon='./YTMusic-IconSet'" },
+            { "name": "photos", "app": "google-photos", "args": "",
+              "app_name": "Photos Premium" },
+            { "name": "mygate", "app": "mygate", "args": "",
+              "app_name": "mygate Premium" },
+            { "name": "spotify", "app": "spotify", "args": "",
+              "app_name": "Spotify Premium" }
+          ]
+          EOF
+          # unticked apps are left out; runs without inputs (not "Run workflow") build all
+          builds=$(jq -c --argjson in "${INPUTS:-null}" '[.[] | select(($in // {})[.name] != false)]' builds.json)
+          echo "builds: $builds"
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(date -u +%Y-%m-%d_%H%M%S)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.builds != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the per-app release
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: youtube
-            app: youtube
-            args: "-d 'Theme'"
-          - name: youtube-black
-            app: youtube
-            args: "-e 'Theme' -OdarkThemeColor='@android:color/black'"
-          - name: music
-            app: youtube-music
-            out: yt-music  # apk file name morphe-yt-music-<version>.apk
-            args: "-e 'Custom branding' -OcustomName='YT Music Premium' -OcustomIcon='./YTMusic-IconSet'"
-          - name: photos
-            app: google-photos
-            args: ""
-            # De-Vanced has no branding patch: named by custom-patches "Custom app name"
-            app_name: Photos Premium
-          - name: mygate
-            app: mygate
-            args: ""
-            # bufferk/morphe-patches has no branding patch: named by custom-patches "Custom app name"
-            app_name: mygate Premium
-          - name: spotify
-            app: spotify
-            # spicetify/morphe-patches: 7 of its 8 patches are on by default
-            args: ""
-            # spicetify/morphe-patches has no branding patch: named by custom-patches "Custom app name"
-            app_name: Spotify Premium
+        include: ${{ fromJSON(needs.prepare.outputs.builds) }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Java
@@ -82,7 +131,7 @@ jobs:
           REVANCED_CREATOR_KEYSTORE: ${{ secrets.REVANCED_CREATOR_KEYSTORE }}
         run: |
           if [ -n "$REVANCED_CREATOR_KEYSTORE" ]; then
-            printf '%s' "$REVANCED_CREATOR_KEYSTORE" | base64 -d - > morphe-creator.keystore
+            printf '%s' "$REVANCED_CREATOR_KEYSTORE" | base64 -d - > morphe-builder.keystore
           fi
       - name: Get YouTube icon set
         if: matrix.app == 'youtube'
@@ -125,9 +174,9 @@ jobs:
           fi
           # Morphe aborts if this keystore cannot be opened (wrong alias/password/format),
           # so a successful build with it means the apk is signed with it.
-          if [ -f morphe-creator.keystore ]; then
+          if [ -f morphe-builder.keystore ]; then
             echo "Signing with the keystore from the REVANCED_CREATOR_KEYSTORE secret"
-            additional_args="--keystore=morphe-creator.keystore --keystore-entry-alias=alias --keystore-entry-password=ReVanced $additional_args"
+            additional_args="--keystore=morphe-builder.keystore --keystore-entry-alias=alias --keystore-entry-password=ReVanced $additional_args"
           else
             echo "::warning::REVANCED_CREATOR_KEYSTORE secret is not set: ${{ matrix.name }} is signed with a new random key and cannot update earlier installs"
           fi
@@ -149,6 +198,25 @@ jobs:
               exit 1
             fi
           done
+      - name: Release ${{ matrix.name }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
+          NAME: ${{ matrix.name }}
+          OUT: ${{ matrix.out || matrix.app }}
+          TAG: ${{ needs.prepare.outputs.timestamp }}-${{ matrix.name }}
+        run: |
+          # release <timestamp>-<name>, titled <name>-<version>, with the apk in a zip encrypted with
+          # PAGEBALL_PASS (see release-zip.sh); push-release-pages.yml takes the newest one per app
+          [ -n "$PAGEBALL_PASS" ] || { echo "::error::the PAGEBALL_PASS secret is not set: no release"; exit 1; }
+          apks=(morphe-"$OUT"-*.apk)
+          [ "${#apks[@]}" -eq 1 ] && [ -f "${apks[0]}" ] || { echo "::error::expected one morphe-$OUT-*.apk"; exit 1; }
+          version=${apks[0]#morphe-"$OUT"-}
+          version=${version%.apk}
+          zip=$(bash release-zip.sh pack "${apks[0]}")
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --title "$NAME-$version" \
+            --notes "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "Release **$TAG**: $NAME-$version" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Build Artifact (${{ matrix.name }})
         uses: actions/upload-artifact@v4
         with:
@@ -157,8 +225,13 @@ jobs:
           if-no-files-found: error
 
   gmscore:
+    needs: prepare
+    if: github.event_name != 'workflow_dispatch' || inputs.microg
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the microg release
     steps:
+      - uses: actions/checkout@v4
       - name: Download MicroG-RE
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -169,6 +242,20 @@ jobs:
           [ -n "$url" ] && [ "$url" != null ]
           curl -fsSLO "$url"
           ls -l microg-*.apk
+      - name: Release MicroG-RE
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
+          TAG: ${{ needs.prepare.outputs.timestamp }}-microg
+        run: |
+          # like the app releases: <timestamp>-microg, titled microg-<version>
+          [ -n "$PAGEBALL_PASS" ] || { echo "::error::the PAGEBALL_PASS secret is not set: no release"; exit 1; }
+          apk=$(ls microg-*.apk)
+          version=${apk#microg-}
+          version=${version%.apk}
+          zip=$(bash release-zip.sh pack "$apk")
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --title "microg-$version" \
+            --notes "MicroG-RE from https://github.com/MorpheApp/MicroG-RE, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
       - name: Upload Build Artifact (MicroG-RE)
         uses: actions/upload-artifact@v4
         with:

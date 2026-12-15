@@ -1,4 +1,4 @@
-# morphe-creator
+# morphe-builder
 
 Builds patched YouTube, YouTube Music, Google Photos, MyGate and Spotify apks with the
 [Morphe CLI](https://github.com/MorpheApp/morphe-desktop) and Morphe patch bundles,
@@ -9,7 +9,7 @@ on GitHub Actions or by hand.
 1. downloads the latest Morphe CLI (`morphe-desktop-*-all.jar`) and patches bundle (`.mpp`)
 2. asks the bundle which app versions it supports (`list-versions`)
 3. picks the newest version the bundle supports and downloads that stock apk from this
-   repo's releases (release tag = app name, asset `<App>-<version>.apk` or `.apkm`); if it
+   repo's releases (release tag `stock-<app>`, asset `<App>-<version>.apk` or `.apkm`); if it
    is not uploaded, fetches it with apkget; if that fails too, uses the newest uploaded
    version the bundle supports. It refuses unsupported versions unless `force=1`
 4. checks that every patch named in `-e`/`-d` exists, then patches and signs the apk:
@@ -44,7 +44,7 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 | `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify` or `custom` |
 | `apk_version` | newest supported: uploaded, else apkget, else the newest supported uploaded one | stock version to patch |
 | `apk_filename` | | local stock apk/apkm/xapk/apks; needed for `custom`, skips the download otherwise |
-| `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-creator` | repo whose releases hold the stock apks |
+| `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-builder` | repo whose releases (`stock-<app>`) hold the stock apks |
 | `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate), `spicetify/morphe-patches` (spotify) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
 | `patches_tag`, `cli_tag` | latest release | pin a patches / CLI release tag, e.g. `v2.5.0` |
 | `force` | `0` | `1` = patch a version the bundle does not support: `apk_version`, a local `apk_filename`, or else the newest uploaded apk |
@@ -95,15 +95,24 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 ## GitHub Actions
 
-- **CI** (`ci.yml`): builds youtube, youtube-black, youtube-music, google-photos, mygate and spotify
-  and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
-  "Run workflow" has two optional inputs: **versions**, stock versions per app such as
-  `mygate=7.42.0 youtube=21.40.1` (other apps build their newest supported version, see `apk_version`),
-  and **force**, to patch versions the bundle does not support. A forced build is not
-  guaranteed to work: patches that do not find their code in that version fail or do less.
-  Secret `REVANCED_CREATOR_KEYSTORE` = base64 of the signing keystore (alias `alias`,
-  password `ReVanced`).
-- **Push release / Push release pages**: publish the CI artifacts.
+- **CI** (`ci.yml`): builds youtube, youtube-black, music (youtube-music), photos
+  (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  "Run workflow" has optional inputs:
+  - a checkbox per app (all ticked by default): unticked apps are not built;
+  - **versions**, stock versions per app (patch.sh names) such as `mygate=7.42.0 youtube=21.40.1`.
+    A version that is not in the app's `stock-<app>` release is fetched with apkget (see below);
+    other apps build their newest supported version, see `apk_version`;
+  - **force**, to patch versions the bundle does not support. A forced build is not
+    guaranteed to work: patches that do not find their code in that version fail or do less.
+
+  Each build (and MicroG-RE) is published as its own release in this repo, see
+  [Build releases](#build-releases). Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the
+  signing keystore (alias `alias`, password `ReVanced`); `PAGEBALL_PASS` = the password of
+  the release zips (a build without it fails at the release step).
+- **Push release pages** (`push-release-pages.yml`): takes the newest release of each app
+  (by time, not by version: youtube-black, music, photos, mygate, spotify, microg; plain
+  youtube is left out as before), and publishes the pageball to `RV_APPS_REPO_PATH` as before.
+- **Push release** (`push-release.yml`): publishes the apks of the last CI run's artifacts.
 - **Supported versions** (`versions.yml`): run it to see, in the run's summary, the
   versions the latest patches support for each app and which uploaded stock apk a
   build would use (or which one to upload). Optional input: one app.
@@ -112,9 +121,29 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 When the bundle moves to a new app version, upload the stock apk
 (`YouTube-<version>.apk`, `YouTube-Music-<version>.apk`, `Google-Photos-<version>.apk`,
-`mygate-<version>.apk`, `Spotify-<version>.apk`, or `.apkm`) to the release tagged `youtube`,
-`youtube-music`, `google-photos`, `mygate` or `spotify`. `patch.sh` stops if the apk is a different app than expected.
-The CI log lists the supported versions when none is uploaded.
+`mygate-<version>.apk`, `Spotify-<version>.apk`, or `.apkm`) to the release tagged `stock-youtube`,
+`stock-youtube-music`, `stock-google-photos`, `stock-mygate` or `stock-spotify`. `patch.sh` stops if
+the apk is a different app than expected. The CI log lists the supported versions when none is uploaded.
+
+### Build releases
+
+Every CI build creates a release in this repo:
+
+- tag `<YYYY-MM-DD_HHMMSS>-<name>` (one timestamp per CI run), e.g. `2026-12-15_101500-youtube-black`;
+- title `<name>-<version>`, e.g. `youtube-black-21.35.448`, `microg-6.0.1`;
+- one file, `<md5>.zip`: the md5 of `PAGEBALL_PASS` followed by the apk file name. The zip
+  is AES-256 encrypted with `PAGEBALL_PASS`, and the apk inside is named by its file name
+  encrypted with the same password, so neither the zip nor its listing shows the apk.
+
+`release-zip.sh` makes and opens these zips (needs `7z` and `openssl`):
+
+```sh
+PAGEBALL_PASS=... ./release-zip.sh unpack 0d30….zip      # -> morphe-yt-music-9.35.54.apk
+PAGEBALL_PASS=... ./release-zip.sh pack morphe-yt-music-9.35.54.apk
+```
+
+7-Zip, Keka or The Unarchiver also open the zip with the password (`unzip` cannot: AES), but
+then the apk keeps its encrypted name; rename it to `.apk`.
 
 ### Fetching missing stock apks (apkget)
 
