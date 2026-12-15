@@ -107,8 +107,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
     other apps build their newest supported version, see `apk_version`;
   - **force**, to patch versions the bundle does not support. A forced build is not
     guaranteed to work: patches that do not find their code in that version fail or do less;
-  - **only-new**: build an app only if its patches' newest supported version is newer than
-    the version of its latest patched release (or it has none, or its patches name no
+  - **only-new** (ticked by default, always on in the daily scheduled run): build an app
+    only if its patches' newest supported version is newer than the version of its latest
+    patched release (or it has none, or its patches name no
     versions); apps named in **versions** are always built. MicroG-RE is downloaded only if
     its latest version is not released yet. The comparison is in the run's summary
     (`./patch.sh --outdated-builds` lists the same builds locally);
@@ -116,7 +117,8 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
     artifacts are deleted. Untick it to keep them, e.g. for Push release below.
 
   Each build (and MicroG-RE) is published as its own release in this repo, see
-  [Build releases](#build-releases). Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the
+  [Build releases](#build-releases). A scheduled run that released anything then starts
+  Push release pages. Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the
   signing keystore (alias `alias`, password `ReVanced`); `PAGEBALL_PASS` = the password of
   the release zips (a build without it fails at the release step).
 - **Push release pages** (`push-release-pages.yml`): takes the newest release of each app

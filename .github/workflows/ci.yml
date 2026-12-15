@@ -1,4 +1,4 @@
-name: CI
+name: Builder
 on:
 #  push:
 #    paths:
@@ -93,14 +93,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Java
-        if: inputs.only-new
+        # scheduled runs have no inputs: they always use only-new
+        if: github.event_name != 'workflow_dispatch' || inputs.only-new
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '21'
       - name: Find the builds with a newer supported version
         id: outdated
-        if: inputs.only-new
+        if: github.event_name != 'workflow_dispatch' || inputs.only-new
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
@@ -137,8 +138,9 @@ jobs:
           #   out       apk file name morphe-<out>-<version>.apk (default: app)
           #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
           #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
-          # unticked apps are left out; runs without inputs (not "Run workflow") build all.
-          # With only-new, also the builds that are up to date, unless "versions" names their app.
+          # unticked apps are left out; runs without inputs (scheduled) have every app ticked.
+          # With only-new (always on in scheduled runs), also the builds that are up to date,
+          # unless "versions" names their app.
           builds=$(jq -c --argjson in "${INPUTS:-null}" --argjson only "${ONLY:-null}" '
             (($in // {}).versions // "" | [splits("\\s+") | select(. != "") | split("=")[0]]) as $given
             | [.[] | select(($in // {})[.name] != false)
@@ -324,3 +326,32 @@ jobs:
               echo "deleted artifact $name"
               echo "Deleted artifact **$name**" >> "$GITHUB_STEP_SUMMARY"
             done
+
+  # a scheduled run that released anything also updates the page
+  push-pages:
+    needs: [prepare, build, gmscore]
+    # also when some builds failed: the others may have released
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write  # start push-release-pages.yml
+      contents: read
+    steps:
+      - name: Run Push release pages if this run released anything
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIMESTAMP: ${{ needs.prepare.outputs.timestamp }}
+        run: |
+          [ -n "$TIMESTAMP" ] || { echo "no timestamp: the prepare job failed"; exit 0; }
+          # this run's releases are tagged <timestamp>-<name>
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s -r --arg p "$TIMESTAMP-" \
+            'add // [] | .[] | select(.draft | not) | select(.tag_name | startswith($p)) | .tag_name')
+          if [ -z "$released" ]; then
+            echo "nothing released: the page is not updated"
+            echo "Nothing released: Push release pages not started" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "released:"; echo "$released"
+          # a workflow_dispatch with the GITHUB_TOKEN does start a run (other events it causes do not)
+          gh workflow run push-release-pages.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          { echo "Started **Push release pages** for:"; sed 's/^/- /' <<<"$released"; } >> "$GITHUB_STEP_SUMMARY"
