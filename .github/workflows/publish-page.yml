@@ -9,16 +9,26 @@ on:
 permissions:
   pages: write
   id-token: write
-  contents: read
+  contents: write  # deletes the published release
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.download.outputs.tag }}
     steps:
       - name: Download release
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
         run: |
-            wget "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/pageball.zip"
-            unzip -P '${{ secrets.PAGEBALL_PASS }}' pageball.zip
-            
+            # the latest release, by tag, so that the deploy job deletes exactly this one
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            echo "release: $tag"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern pageball.zip
+            unzip -P "$PAGEBALL_PASS" pageball.zip
+
       - name: Upload static files as artifact
         id: deployment
         uses: actions/upload-pages-artifact@v3 # or specific "vX.X.X" version tag for this action
@@ -38,3 +48,13 @@ jobs:
       - uses: geekyeggo/delete-artifact@v5
         with:
           name: "*"
+      - name: Delete the published release
+        # only when the page was deployed (even if the artifact clean-up above failed)
+        if: always() && steps.deployment.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+            # --cleanup-tag deletes the tag too
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            echo "deleted release $TAG"
