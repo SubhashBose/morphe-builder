@@ -106,7 +106,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
     A version that is not in the app's `stock-<app>` release is fetched with apkget (see below);
     other apps build their newest supported version, see `apk_version`;
   - **force**, to patch versions the bundle does not support. A forced build is not
-    guaranteed to work: patches that do not find their code in that version fail or do less.
+    guaranteed to work: patches that do not find their code in that version fail or do less;
+  - **delete-artifacts** (ticked by default): once the apks are in the releases, the run's
+    artifacts are deleted. Untick it to keep them, e.g. for Push release below.
 
   Each build (and MicroG-RE) is published as its own release in this repo, see
   [Build releases](#build-releases). Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the

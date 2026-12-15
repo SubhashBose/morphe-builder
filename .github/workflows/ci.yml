@@ -49,6 +49,12 @@ on:
           or the newest uploaded apk when no supported version is uploaded)
         type: boolean
         default: false
+      delete-artifacts:
+        description: >-
+          Delete this run's artifacts once the apks are in the releases (Push release,
+          which takes the apks from the artifacts, then has nothing to publish)
+        type: boolean
+        default: true
 
 # Patch names and why they are disabled: see PATCHES.md
 env:
@@ -249,3 +255,24 @@ jobs:
           name: morphe-microg
           path: microg-*.apk
           if-no-files-found: error
+
+  # the apks are in the releases by now (each artifact is uploaded only after its release)
+  delete-artifacts:
+    needs: [build, gmscore]
+    # also after a failed or skipped build, for the artifacts of the builds that worked
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.delete-artifacts) }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write  # delete artifacts
+    steps:
+      - name: Delete this run's artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              --jq '.artifacts[] | "\(.id) \(.name)"' |
+            while read -r id name; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+              echo "deleted artifact $name"
+              echo "Deleted artifact **$name**" >> "$GITHUB_STEP_SUMMARY"
+            done
