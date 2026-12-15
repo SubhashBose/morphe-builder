@@ -63,7 +63,7 @@ youtube-music  com.google.android.apps.youtube.music  YouTube-Music  MorpheApp/m
 google-photos  com.google.android.apps.photos         Google-Photos  RookieEnough/De-Vanced
 reddit         com.reddit.frontpage                   Reddit         MorpheApp/morphe-patches
 mygate         com.mygate.user                        mygate         bufferk/morphe-patches
-spotify        com.spotify.music                      Spotify        spicetify/morphe-patches
+spotify        com.spotify.music                      Spotify        k4z3x0r/kazexor-patches
 "
 
 # SHA-256 of each app's publisher signing certificate. An APK fetched with apkget from an

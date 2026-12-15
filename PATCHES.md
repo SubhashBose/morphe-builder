@@ -8,7 +8,7 @@ Patch bundles used by `patch.sh`:
 | YouTube Music | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | 9.35.54, 9.30.53, 9.15.51 |
 | Google Photos | [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) (community bundle) | 7.92.0.977185651, 7.80.0.929302933 |
 | MyGate (`com.mygate.user`) | [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (community bundle) | 7.38.2 |
-| Spotify (`com.spotify.music`) | [spicetify/morphe-patches](https://github.com/spicetify/morphe-patches) (community bundle) | 9.2.4.2644 (arm64 build 148916300) only |
+| Spotify (`com.spotify.music`) | [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches) (community bundle, KazeXor Patches — k4z3x0r) | 9.2.8.2987 |
 
 Check the current list with:
 
@@ -114,21 +114,29 @@ bundle used MicroG-RE but did not fix the certificate check.
 
 ## Spotify
 
-spicetify/morphe-patches, 7 of its 8 patches on by default: Hide Home and Browse ads, Hide
-player ad cards, Spicetify extensions, Pin shortcuts on Home, Hide Premium tab, Clean sharing
-links, Theme colors. Off by default: Local files from a server (WebDAV/Jellyfin; add
-`-e 'Local files from a server'` to the CI matrix args to turn it on). The patches are set up in
-Spotify's settings, in the **Spicetify** row. They do not remove audio ads.
+[KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)](https://github.com/k4z3x0r/kazexor-patches),
+48 Spotify patches, 45 on by default: ad and upsell removal (in-app promos, audio-ad slots and
+muting, Home/Browse and playlist ads, Premium tab and banners), sleep timer, EQ, lyrics tools,
+listening stats, widgets, Android Auto and more. They are set up in Spotify's settings, in the
+**Aurora** settings hub; the full list is in the bundle's
+[PATCHES.md](https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md#spotify-comspotifymusic).
+Off by default:
 
-Only Spotify **9.2.4.2644** is supported, and only the exact build the patches were written for:
-upload `Spotify-9.2.4.2644.apk` to the `spotify` release (without it, patch.sh tries to fetch
-it with apkget, see README). Spicetify names the universal APKMirror
-file `com.spotify.music_9.2.4.2644-148916300_minAPI24(arm64-v8a,armeabi-v7a,x86,x86_64)(nodpi)_apkmirror.com.apk`,
-SHA-256 `997b1abe9c5f47df677d3d2d8ec05d5333e968fa89f51cc1cddfc03aad7ec82c`, signed by Spotify
-(certificate SHA-256 `6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd`);
-a different build fails with "Spotify settings ABI changed".
-The app keeps `com.spotify.music` and needs no MicroG: uninstall the official Spotify first
-(this deletes its downloads), then sign in again.
+- **Spotify clone package**: would install beside the official app under another package name;
+- **Custom Spotify app name**: not needed, the launcher name comes from our **Custom app name**
+  patch (`app_name: Spotify Premium` in `ci.yml`);
+- **True Black OLED Audio Surface**: add `-e 'True Black OLED Audio Surface'` to the spotify
+  `args` in `ci.yml` to turn it on.
+
+Only Spotify **9.2.8.2987** is supported (bundle v1.152.0): upload `Spotify-9.2.8.2987.apk` to the
+`stock-spotify` release, or patch.sh fetches it with apkget (see README). **Restore Spotify APK
+Signature** makes Spotify's own signature checks pass on our re-signed build. The app keeps
+`com.spotify.music` and needs no MicroG: uninstall the official Spotify first (this deletes its
+downloads), then sign in again. A build from the earlier spicetify bundle (9.2.4.2644) signed
+with the same keystore updates in place.
+
+The bundle's license (GPL-3.0 with §7(b) terms) asks for the credit line above in the README and
+in the release notes of distributed apks.
 
 ## Installing
 
