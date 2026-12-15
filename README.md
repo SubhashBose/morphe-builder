@@ -107,6 +107,11 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
     other apps build their newest supported version, see `apk_version`;
   - **force**, to patch versions the bundle does not support. A forced build is not
     guaranteed to work: patches that do not find their code in that version fail or do less;
+  - **only-new**: build an app only if its patches' newest supported version is newer than
+    the version of its latest patched release (or it has none, or its patches name no
+    versions); apps named in **versions** are always built. MicroG-RE is downloaded only if
+    its latest version is not released yet. The comparison is in the run's summary
+    (`./patch.sh --outdated-builds` lists the same builds locally);
   - **delete-artifacts** (ticked by default): once the apks are in the releases, the run's
     artifacts are deleted. Untick it to keep them, e.g. for Push release below.
 

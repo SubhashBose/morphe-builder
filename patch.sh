@@ -53,6 +53,11 @@
 # the stock APK a build would use and the latest patched release of each of its CI builds
 # (builds.json; releases of $GITHUB_REPOSITORY, default SubhashBose/morphe-builder).
 # With GITHUB_STEP_SUMMARY set (GitHub Actions), it also writes a table to the job summary.
+#
+#   ./patch.sh --outdated-builds
+#
+# prints the builds in builds.json whose app's newest supported version is newer than the
+# build's latest patched release (or that have none); CI's only-new input builds only these.
 
 set -eo pipefail
 
@@ -305,43 +310,58 @@ patched_releases() {
         | .build as $b | "\($b) \((.name // "") | ltrimstr($b + "-") | if . == "" then "?" else . end) \(.html_url)"' <<<"$all"
 }
 
-# patched_cell <app>: sets patched_md (table cell) and patched_txt (terminal) from $patched:
-# the latest version of each build of <app> in builds.json, prefixed by the build name when
-# the app has several
-patched_cell() {
-    local builds b ver url md txt
-    patched_md=""
-    patched_txt=""
-    builds=$(jq -r --arg a "$1" '.[] | select(.app == $a) | .name' "$script_dir/builds.json" 2>/dev/null) || builds=""
-    if [ -z "$builds" ]; then
-        patched_md="-"; patched_txt="not built by CI"; return
-    elif [ "$patched" = "?" ]; then
-        patched_md="?"; patched_txt="? (could not list the releases of $release_repo)"; return
+# load_patched [strict]: sets release_repo and patched (patched_releases' lines); if the
+# releases cannot be listed, patched is "?", or with strict it dies
+load_patched() {
+    release_repo=${GITHUB_REPOSITORY:-SubhashBose/morphe-builder}
+    patched=$(patched_releases) && return
+    [ -z "$1" ] || die "listing the releases of $release_repo failed, exiting!"
+    patched="?"
+}
+
+# builds_of <app>: the names of the builds of <app> in builds.json (none if it has no file)
+builds_of() {
+    jq -r --arg a "$1" '.[] | select(.app == $a) | .name' "$script_dir/builds.json" 2>/dev/null || true
+}
+
+# app_patches <app>: app_info, then the app's patches bundle (get_patches)
+app_patches() {
+    app_info "$1" || die "'$1' is not in APPS, exiting!"
+    get_patches "${patches_repo:-$app_patches_repo}" "$patches_tag"
+}
+
+# newer <a> <b>: whether version a is newer than version b
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]; }
+
+# build_status <build> <newest supported version or "">: sets pver and purl (the build's latest
+# patched release, empty if none) and outdated (yes/no) and why: a build is outdated, so
+# CI's only-new builds it, if the newest supported version is newer than its release, if it
+# has no release or if its app's patches name no versions
+build_status() {
+    pver="" purl=""
+    [ "$patched" = "?" ] || read -r _ pver purl < <(awk -v b="$1" '$1 == b' <<<"$patched") || true
+    outdated=yes
+    if [ -z "$2" ]; then
+        why="the patches name no versions"
+    elif [ -z "$pver" ] || [ "$pver" = "?" ]; then
+        why="no patched release"
+    elif newer "$2" "$pver"; then
+        why="newer version"
+    else
+        outdated=no
+        why="up to date"
     fi
-    for b in $builds; do
-        read -r _ ver url < <(awk -v b="$b" '$1 == b' <<<"$patched") || true
-        [ "$(wc -w <<<"$builds")" -gt 1 ] && { md="$b "; txt="$b "; } || { md=""; txt=""; }
-        if [ -n "$ver" ]; then
-            md+="[$ver]($url)"; txt+="$ver"
-        else
-            md+="none"; txt+="none"
-        fi
-        patched_md+="${patched_md:+<br>}$md"
-        patched_txt+="${patched_txt:+, }$txt"
-    done
 }
 
 list_versions() {
-    local apps app summary="" line v n use top list patched patched_md patched_txt
+    local apps app summary="" line v n use top list builds b md txt patched_md patched_txt
     setup
     apps=${what_to_patch:-$(app_names)}
-    release_repo=${GITHUB_REPOSITORY:-SubhashBose/morphe-builder}
-    patched=$(patched_releases) || patched="?"
+    load_patched
     summary="| App | Patches | Supported versions (newest first, number of patches) | Stock APK a build uses | Latest patched |"$'\n'
     summary+="|---|---|---|---|---|"$'\n'
     for app in $apps; do
-        app_info "$app" || die "'$app' is not in APPS, exiting!"
-        get_patches "${patches_repo:-$app_patches_repo}" "$patches_tag"
+        app_patches "$app"
         list=""
         use=""
         top=""
@@ -369,7 +389,24 @@ list_versions() {
             line="none uploaded: upload \`$apk_prefix-${list%% *}.apk\`"
         fi
         out "    build uses: ${line//\`/}"
-        patched_cell "$app"
+        # latest patched release of each build, prefixed by the build name when there are several
+        builds=$(builds_of "$app")
+        patched_md=""
+        patched_txt=""
+        if [ -z "$builds" ]; then
+            patched_md="-"; patched_txt="not built by CI"
+        elif [ "$patched" = "?" ]; then
+            patched_md="?"; patched_txt="? (could not list the releases of $release_repo)"
+        else
+            for b in $builds; do
+                build_status "$b" "$top"
+                [ "$(wc -w <<<"$builds")" -gt 1 ] && { md="$b "; txt="$b "; } || { md=""; txt=""; }
+                if [ -n "$pver" ]; then md+="[$pver]($purl)"; txt+="$pver"; else md+="none"; txt+="none"; fi
+                [ "$why" != "newer version" ] || { md+=" (outdated)"; txt+=" (outdated)"; }
+                patched_md+="${patched_md:+<br>}$md"
+                patched_txt+="${patched_txt:+, }$txt"
+            done
+        fi
         out "    latest patched: $patched_txt"
         summary+="| $app | $([ -f "${patches_repo:-$app_patches_repo}" ] && echo "$bundle_file" || echo "${patches_repo:-$app_patches_repo} $bundle_tag") | $list | $line | $patched_md |"$'\n'
     done
@@ -380,10 +417,40 @@ list_versions() {
     fi
 }
 
+# outdated_builds: prints (one per line) the builds in builds.json that are outdated (see
+# build_status). Logs go to stderr; with GITHUB_STEP_SUMMARY set, the comparison is also
+# written to the job summary.
+outdated_builds() {
+    local app b top summary
+    exec 3>&1 1>&2
+    setup
+    load_patched strict
+    summary="| Build | Newest supported | Latest patched | Build |"$'\n'"|---|---|---|---|"$'\n'
+    for app in $(jq -r '.[].app' "$script_dir/builds.json" | awk '!seen[$0]++'); do
+        app_patches "$app"
+        top=$(supported_versions "$bundle_file" "$package" | awk 'NR == 1 { print $1 }')
+        for b in $(builds_of "$app"); do
+            build_status "$b" "$top"
+            out "${YELLOW}$b: newest supported ${top:--}, latest patched ${pver:--}: $why${NC}"
+            summary+="| $b | ${top:--} | ${pver:--} | $outdated ($why) |"$'\n'
+            [ "$outdated" = no ] || echo "$b" >&3
+        done
+    done
+    if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+        { echo "## Builds with a newer supported version"; echo
+          echo "Patched releases from \`$release_repo\`."; echo
+          printf '%s' "$summary"; } >> "$GITHUB_STEP_SUMMARY"
+    fi
+}
+
 main() {
     script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
     if [ "$1" = --list-versions ]; then
         list_versions
+        return
+    fi
+    if [ "$1" = --outdated-builds ]; then
+        outdated_builds
         return
     fi
     [ $# -eq 0 ] || die "unknown argument '$1' (settings are environment variables, see the top of patch.sh), exiting!"

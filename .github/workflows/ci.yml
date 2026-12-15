@@ -49,6 +49,13 @@ on:
           or the newest uploaded apk when no supported version is uploaded)
         type: boolean
         default: false
+      only-new:
+        description: >-
+          Only new versions: build an app only if its newest supported version is newer than
+          its latest patched release (apps in "versions" above are always built), and
+          MicroG-RE only if its latest version is not released yet
+        type: boolean
+        default: false
       delete-artifacts:
         description: >-
           Delete this run's artifacts once the apks are in the releases (Push release,
@@ -79,23 +86,61 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       builds: ${{ steps.builds.outputs.builds }}
+      microg: ${{ steps.outdated.outputs.microg }}
       timestamp: ${{ steps.builds.outputs.timestamp }}
     steps:
       - uses: actions/checkout@v4
+      - name: Install Java
+        if: inputs.only-new
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Find the builds with a newer supported version
+        id: outdated
+        if: inputs.only-new
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the builds whose newest supported version is newer than their latest release
+          names=$(bash patch.sh --outdated-builds | jq -Rsc 'split("\n") | map(select(. != ""))')
+          echo "builds with a newer supported version: $names"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          # MicroG-RE: its latest version against the latest microg release (titled microg-<version>)
+          latest=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+              https://api.github.com/repos/MorpheApp/MicroG-RE/releases/latest |
+            jq -r '[.assets[] | select(.name | test("^microg-[0-9.]+\\.apk$"))][0].name // "" | ltrimstr("microg-") | rtrimstr(".apk")')
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s 'add // []' |
+            jq -r '[.[] | select((.draft | not) and (.tag_name | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}-microg$")))]
+              | sort_by(.published_at, .tag_name) | last | .name // "" | ltrimstr("microg-")')
+          if [ -n "$latest" ] && [ "$latest" = "$released" ]; then
+            echo "MicroG-RE $latest is already released: not downloaded"
+            echo "microg=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "MicroG-RE latest ${latest:-unknown}, released ${released:-none}"
+            echo "microg=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "MicroG-RE: latest ${latest:-unknown}, released ${released:-none}" >> "$GITHUB_STEP_SUMMARY"
       - name: Select the apps to build
         id: builds
         env:
           INPUTS: ${{ toJSON(inputs) }}
+          ONLY: ${{ steps.outdated.outputs.names }}
         run: |
-          # builds.json (also read by patch.sh --list-versions) has one entry per build:
+          # builds.json (also read by patch.sh) has one entry per build:
           #   name      build name: the app checkbox above, the artifact morphe-<name> and the
           #             release <timestamp>-<name>, titled <name>-<version>
           #   app       patch.sh what_to_patch
           #   out       apk file name morphe-<out>-<version>.apk (default: app)
           #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
           #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
-          # unticked apps are left out; runs without inputs (not "Run workflow") build all
-          builds=$(jq -c --argjson in "${INPUTS:-null}" '[.[] | select(($in // {})[.name] != false)]' builds.json)
+          # unticked apps are left out; runs without inputs (not "Run workflow") build all.
+          # With only-new, also the builds that are up to date, unless "versions" names their app.
+          builds=$(jq -c --argjson in "${INPUTS:-null}" --argjson only "${ONLY:-null}" '
+            (($in // {}).versions // "" | [splits("\\s+") | select(. != "") | split("=")[0]]) as $given
+            | [.[] | select(($in // {})[.name] != false)
+                | select($only == null or (.name as $n | $only | index($n)) or (.app as $a | $given | index($a)))]' builds.json)
           echo "builds: $builds"
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
           echo "timestamp=$(date -u +%Y-%m-%d_%H%M%S)" >> "$GITHUB_OUTPUT"
@@ -219,7 +264,8 @@ jobs:
 
   gmscore:
     needs: prepare
-    if: github.event_name != 'workflow_dispatch' || inputs.microg
+    # with only-new, the prepare job says whether the latest MicroG-RE is released already
+    if: (github.event_name != 'workflow_dispatch' || inputs.microg) && needs.prepare.outputs.microg != 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write  # the microg release
