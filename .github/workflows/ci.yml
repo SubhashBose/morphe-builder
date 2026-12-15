@@ -3,6 +3,8 @@ on:
 #  push:
 #    paths:
 #      - 'release-versions/*'
+  schedule:
+    - cron: '17 5 * * *'  # daily, 03:17 UTC
   workflow_dispatch:
     inputs:
       # apps to build: the ids are the build names in the prepare job below
@@ -45,7 +47,7 @@ on:
         default: ''
       force:
         description: >-
-          Force: patch versions the patches do not support (the versions above,
+          Force: patch versions the patches do not support (the versions input above,
           or the newest uploaded apk when no supported version is uploaded)
         type: boolean
         default: false
@@ -55,7 +57,7 @@ on:
           its latest patched release (apps in "versions" above are always built), and
           MicroG-RE only if its latest version is not released yet
         type: boolean
-        default: false
+        default: true
       delete-artifacts:
         description: >-
           Delete this run's artifacts once the apks are in the releases (Push release,
