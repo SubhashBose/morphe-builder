@@ -1,0 +1,17 @@
+cache/
+revanced-cache/
+revanced*.keystore
+morphe*.keystore
+*.jar
+*.apk
+*.aria2
+*aapt2*
+options.toml
+morphe-data/
+apkget-*/
+apkget_*.zip
+*.mpp
+*.apkm
+*.part
+YouTube-IconSet*
+YTMusic-IconSet*

@@ -1,0 +1,31 @@
+pipeline:
+  build:
+    group: build
+    image: alpine:latest
+    commands:
+      - apk add bash curl jq openjdk21-jre-headless python3 unzip
+      - bash patch.sh
+  publish:
+    image: woodpeckerci/plugin-gitea-release
+    settings:
+      base_url: https://codeberg.org
+      files:
+        - "morphe-*.apk"
+      file-exists: overwrite
+      api_key:
+        from_secret: CODEBERG_ACCESS_TOKEN
+      target: main
+      title: apks
+      note: "These are Morphe apks built with this script"
+      skip_verify: true
+    when:
+      event: tag
+
+matrix:
+  what_to_patch:
+    - youtube
+    - youtube-music
+    - google-photos
+    - reddit
+    - mygate
+    - spotify

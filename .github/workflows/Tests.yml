@@ -1,0 +1,41 @@
+name: Tests
+on:
+  #push:
+  #  paths:
+  #    - '*.sh'
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Test by building morphe youtube on Ubuntu
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash patch.sh
+      - name: Check if morphe-youtube apk is created
+        run: ls -l morphe-youtube-*.apk
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: wsl-bash {0}
+    steps:
+      - name: Keep LF line endings for patch.sh
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Setup WSL
+        uses: Vampire/setup-wsl@v7
+        with:
+          distribution: Ubuntu-24.04
+          additional-packages: curl jq openjdk-21-jre-headless
+      - name: Test by building morphe youtube on WSL
+        run: bash patch.sh
+      - name: Check if morphe-youtube apk is created
+        run: ls -l morphe-youtube-*.apk

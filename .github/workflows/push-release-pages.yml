@@ -1,0 +1,65 @@
+# RV_APPS_REPO_TOKEN fine grained permission permissions: "Contents" :write 
+# RV_APPS_REPO_PATH is target USER/REPO
+
+name: Push release pages
+on:
+#  push:
+#    paths:
+#      - 'release-versions/*'
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        id: download-artifact
+        uses: dawidd6/action-download-artifact@v9
+        with:
+            workflow: ci.yml
+      
+      - name: Create tag
+        id: create_tag
+        run: |
+          rm -rf ./morphe-youtube
+          mv -f ./*/*.apk .
+          ls -l
+          tag=$(date +%Y-%m-%d_%H%M%S)
+          echo "tag=$tag" >> $GITHUB_OUTPUT
+      - name: Create zipball
+        run: |
+            mkdir pageball
+            mv *.apk pageball
+            cd pageball
+            echo "Hello!!" > index.html
+            echo "<!DOCTYPE html>
+            <html><head><title>List apps</title></head><body>
+            <h1>Available APK Files</h1><ul>" > applist.html
+            echo '{ ' > applist.json
+            basepath=`echo "${{ secrets.RV_APPS_REPO_PATH }}" | sed 's|/|.github.io/|g'`
+            for apk in *.apk; do
+                if [[ -f "$apk" ]]; then
+                    hash=`echo -n "salt-djhh332s$apk" | md5sum | awk '{print $1}'`
+                    mv "$apk" $hash
+                    basename="${apk%.apk}"
+                    echo "<li><a href=\"https://${basepath}/$hash\">${basename}-non-root.apk</a></li>" >> applist.html
+                    echo "\"${basename}-non-root.apk\": \"https://${basepath}/$hash\"," >> applist.json
+                fi
+            done
+            echo "</ul></body></html>" >> applist.html
+            echo '"null": "null" }' >> applist.json
+            cd ..
+            zip -e -P '${{ secrets.PAGEBALL_PASS }}' -r pageball.zip pageball/
+      
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: "pageball.zip"
+          body: "."
+          tag_name: ${{ steps.create_tag.outputs.tag }}
+          repository: "${{ secrets.RV_APPS_REPO_PATH }}"
+          token: "${{ secrets.RV_APPS_REPO_TOKEN }}"
+
+      - name: Trigger Publish Page remote
+        run: |
+            curl -H "Authorization: token ${{ secrets.RV_APPS_REPO_TOKEN }}" https://api.github.com/repos/${{ secrets.RV_APPS_REPO_PATH }}/dispatches --request POST --data '{"event_type": "Publish Page Trigger"}' -s
+        
