@@ -126,8 +126,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
   the release zips (a build without it fails at the release step).
 - **Push release pages** (`push-release-pages.yml`): takes the newest release of each app
   (by time, not by version): the builds in `builds.json` except those with `"page": false`
-  (plain youtube, whose apk has the same name as youtube-black's), and microg. It publishes
-  the pageball to `RV_APPS_REPO_PATH` as before.
+  (plain youtube, whose apk has the same name as youtube-black's), and microg. Each apk gets
+  its release's timestamp after its name, e.g. `morphe-spotify-9.2.8.2987-2026-12-15_124029.apk`
+  from `2026-12-15_124029-spotify`. It publishes the pageball to `RV_APPS_REPO_PATH` as before.
   It then waits for that repo's Publish Pages run and shows its result (per job, with the
   failed steps) in the run's summary, failing if the publish failed. `RV_APPS_REPO_TOKEN`
   needs "Contents: write" and, for the result, "Actions: read" on that repo.

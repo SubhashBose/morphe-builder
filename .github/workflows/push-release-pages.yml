@@ -41,6 +41,10 @@ jobs:
             mkdir -p "dl/$app"
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "dl/$app"
             apk=$(bash release-zip.sh unpack dl/$app/*.zip .)
+            # the release's timestamp after the name: morphe-spotify-9.2.8.2987-2026-12-15_124029.apk
+            stamped="${apk%.apk}-${tag%-"$app"}.apk"
+            mv "$apk" "$stamped"
+            apk=$stamped
             echo "$app: $tag -> $apk"
             echo "- $app: \`$tag\` $(basename "$apk")" >> "$GITHUB_STEP_SUMMARY"
             found=$((found + 1))
@@ -66,9 +70,8 @@ jobs:
                 if [[ -f "$apk" ]]; then
                     hash=`echo -n "salt-djhh332s$apk" | md5sum | awk '{print $1}'`
                     mv "$apk" $hash
-                    basename="${apk%.apk}"
-                    echo "<li><a href=\"https://${basepath}/$hash\">${basename}-non-root.apk</a></li>" >> applist.html
-                    echo "\"${basename}-non-root.apk\": \"https://${basepath}/$hash\"," >> applist.json
+                    echo "<li><a href=\"https://${basepath}/$hash\">${apk}</a></li>" >> applist.html
+                    echo "\"${apk}\": \"https://${basepath}/$hash\"," >> applist.json
                 fi
             done
             echo "</ul></body></html>" >> applist.html
