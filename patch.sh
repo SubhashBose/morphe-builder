@@ -11,7 +11,7 @@
 #                     (the apps are in APPS below)
 #   apk_version       stock app version to patch. Default: the newest version the patches
 #                     support, from the stock APK release, else fetched with apkget; if
-#                     neither has it, the newest uploaded version the patches support.
+#                     neither has it, it stops (force=1: patches an older uploaded APK).
 #   apk_filename      local stock APK (.apk/.apkm/.xapk/.apks). Required for "custom";
 #                     for other apps it skips the download and the version lookup.
 #   apk_repo          GitHub repo whose releases hold the stock APKs, one release per app,
@@ -22,8 +22,9 @@
 #   patches_tag       release tag of patches_repo to use. Default: latest release
 #   cli_tag           release tag of MorpheApp/morphe-desktop to use. Default: latest release
 #   force             1 = patch even if the patches do not support the version: the given
-#                     apk_version or local apk_filename, or else the newest uploaded apk
-#                     when no supported version is uploaded
+#                     apk_version or local apk_filename. Without apk_version, when the newest
+#                     supported version is neither uploaded nor fetched: the newest uploaded
+#                     supported version, else the newest uploaded apk
 #   output_name       the <name> in the output file name morphe-<name>-<version>.apk
 #                     Default: what_to_patch
 #   output_apk        output file name. Default: morphe-<output_name>-<version>.apk
@@ -380,13 +381,11 @@ list_versions() {
         elif [ "$use" = "$top" ]; then
             line="$use"
         elif can_fetch; then
-            line="$top fetched with apkget, else ${use:-none (nothing supported uploaded)}"
-        elif [ -n "$use" ]; then
-            line="$use"
+            line="$top fetched with apkget, else it stops (upload \`$apk_prefix-$top.apk\`)"
         elif [ -z "$assets" ]; then
-            line="no \`stock-$app\` release in $apk_repo"
+            line="none: no \`stock-$app\` release in $apk_repo"
         else
-            line="none uploaded: upload \`$apk_prefix-${list%% *}.apk\`"
+            line="none: upload \`$apk_prefix-$top.apk\`"
         fi
         out "    build uses: ${line//\`/}"
         # latest patched release of each build, prefixed by the build name when there are several
@@ -500,8 +499,8 @@ main() {
 
         fetched=""
         if [ -z "$apk_version" ]; then
-            # 1. the newest supported version, uploaded  2. else fetched with apkget
-            # 3. else the newest uploaded version the patches support
+            # 1. the newest supported version, uploaded  2. else fetched with apkget  3. else stop;
+            # only with force=1: the newest uploaded supported version, else the newest uploaded apk
             newest=${supported[0]}
             if [ -n "$(asset_for "$newest")" ]; then
                 apk_version=$newest
@@ -509,20 +508,17 @@ main() {
                 apk_version=$newest
                 fetched=1
             else
+                out "${RED}$what_to_patch $newest (the newest supported version) is not uploaded to https://github.com/$apk_repo/releases/tag/stock-$what_to_patch$(can_fetch && echo " and apkget could not fetch it")${NC}"
+                out "${RED}  supported : ${supported[*]}${NC}"
+                out "${RED}  uploaded  : $(echo $available)${NC}"
+                out "${RED}upload $apk_prefix-$newest.apk (or .apkm) there, or run with force=1 to patch an older uploaded one${NC}"
+                [ "$force" = 1 ] || exit 1
                 for v in "${supported[@]:1}"; do
                     [ -n "$(asset_for "$v")" ] && { apk_version=$v; break; }
                 done
-                [ -z "$apk_version" ] ||
-                    out "${RED}$apk_prefix-$newest is not uploaded$(can_fetch && echo " and apkget could not fetch it"): using the uploaded $apk_version${NC}"
-            fi
-            if [ -z "$apk_version" ]; then
-                out "${RED}none of the supported $what_to_patch versions is uploaded to https://github.com/$apk_repo/releases/tag/stock-$what_to_patch${NC}"
-                out "${RED}  supported : ${supported[*]}${NC}"
-                out "${RED}  uploaded  : $(echo $available)${NC}"
-                out "${RED}upload $apk_prefix-${supported[0]}.apk (or .apkm) there, or run with force=1 to patch the newest uploaded one${NC}"
-                [ "$force" = 1 ] || exit 1
-                apk_version=$(tail -n1 <<<"$available")
+                [ -n "$apk_version" ] || apk_version=$(tail -n1 <<<"$available")
                 [ -n "$apk_version" ] || die "no $what_to_patch apk uploaded at all, exiting!"
+                out "${RED}force=1: patching the uploaded $apk_version instead${NC}"
             fi
         fi
 

@@ -41,14 +41,14 @@ on:
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
           google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1". A version
           missing from its stock-<app> release is fetched with apkget. Apps not listed use
-          the newest supported version (uploaded, else apkget, else the newest supported
-          uploaded one).
+          the newest supported version (uploaded, else apkget, else the build stops).
         type: string
         default: ''
       force:
         description: >-
-          Force: patch versions the patches do not support (the versions input above,
-          or the newest uploaded apk when no supported version is uploaded)
+          Force: patch versions the patches do not support (the versions input above), and
+          when the newest supported version is neither uploaded nor fetched, patch an older
+          uploaded apk instead of stopping
         type: boolean
         default: false
       only-new:

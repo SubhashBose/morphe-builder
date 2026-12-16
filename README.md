@@ -10,8 +10,8 @@ on GitHub Actions or by hand.
 2. asks the bundle which app versions it supports (`list-versions`)
 3. picks the newest version the bundle supports and downloads that stock apk from this
    repo's releases (release tag `stock-<app>`, asset `<App>-<version>.apk` or `.apkm`); if it
-   is not uploaded, fetches it with apkget; if that fails too, uses the newest uploaded
-   version the bundle supports. It refuses unsupported versions unless `force=1`
+   is not uploaded, fetches it with apkget; if that fails too, it stops (it does not fall
+   back to an older version unless `force=1`). It refuses unsupported versions unless `force=1`
 4. checks that every patch named in `-e`/`-d` exists, then patches and signs the apk:
    `morphe-<app>-<version>.apk`
 
@@ -42,12 +42,12 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 | variable | default | meaning |
 |---|---|---|
 | `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify` or `custom` |
-| `apk_version` | newest supported: uploaded, else apkget, else the newest supported uploaded one | stock version to patch |
+| `apk_version` | newest supported: uploaded, else apkget, else stop | stock version to patch |
 | `apk_filename` | | local stock apk/apkm/xapk/apks; needed for `custom`, skips the download otherwise |
 | `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-builder` | repo whose releases (`stock-<app>`) hold the stock apks |
 | `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate), `k4z3x0r/kazexor-patches` (spotify) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
 | `patches_tag`, `cli_tag` | latest release | pin a patches / CLI release tag, e.g. `v2.5.0` |
-| `force` | `0` | `1` = patch a version the bundle does not support: `apk_version`, a local `apk_filename`, or else the newest uploaded apk |
+| `force` | `0` | `1` = patch a version the bundle does not support: `apk_version` or a local `apk_filename`; without `apk_version`, when the newest supported version is neither uploaded nor fetched, an older uploaded one (the newest supported, else the newest) |
 | `output_name` | `<app>` | name in the output file `morphe-<name>-<version>.apk`, e.g. `yt-music` |
 | `output_apk` | `morphe-<output_name>-<version>.apk` | output file (whole name) |
 | `additional_args` | | extra `morphe patch` arguments |
@@ -165,8 +165,10 @@ Without `apk_version`, `patch.sh` patches the newest version the bundle supports
 1. that version, if it is uploaded to the app's release;
 2. else that version fetched with [apkget](https://github.com/SubhashBose/apkget) (a fork of igolaizola/apkget with an Uptodown fix) from
    unofficial mirrors (APKPure, APKCombo, Uptodown, APKMirror, …);
-3. else the newest uploaded version the bundle supports (older, but known to work);
-4. else it stops (with `force=1`: patches the newest uploaded apk anyway).
+3. else it stops: upload that version. It does not fall back to an older uploaded version,
+   so a build (and the daily scheduled run) never re-releases a version already patched.
+   With `force=1` it does: the newest uploaded version the bundle supports, else the newest
+   uploaded apk.
 
 A requested `apk_version` that is not uploaded is fetched the same way.
 It uses the download only if it is signed by the app's publisher: the certificate SHA-256 in
@@ -177,7 +179,7 @@ A mirror that serves another version than asked for stops the build.
 apkget is used from `PATH`, or else the latest `SubhashBose/apkget` release is downloaded
 (`APKGET_REPO` in `patch.sh`) and its zip checked against the release's checksums file. It needs `python3` and `unzip`. The mirrors often block servers such as GitHub
 Actions, so a fetch can fail: uploading the stock apk stays the reliable way. `apkget=0`
-turns the fallback off.
+turns apkget off (only uploaded apks are used).
 
 ## Credits
 
