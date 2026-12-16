@@ -88,7 +88,7 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | YouTube Music | YT Music Premium | Custom branding `customName` |
 | Google Photos | Photos Premium | Custom app name (`app_name`) |
 | MyGate | mygate Premium | Custom app name (`app_name`) |
-| Spotify | Spotify Premium | Custom app name (`app_name`) |
+| Spotify | Spotify (not renamed) | - |
 
 ## YouTube Music and Google Photos
 
@@ -124,10 +124,11 @@ listening stats, widgets, Android Auto and more. They are set up in Spotify's se
 Off by default:
 
 - **Spotify clone package**: would install beside the official app under another package name;
-- **Custom Spotify app name**: not needed, the launcher name comes from our **Custom app name**
-  patch (`app_name: Spotify Premium` in `ci.yml`);
+- **Custom Spotify app name**: the launcher name stays "Spotify"; our **Custom app name** patch
+  (`"app_name"` in `builds.json`) is not used for Spotify, to rule it out as the cause of an empty
+  Home with "Something went wrong";
 - **True Black OLED Audio Surface**: add `-e 'True Black OLED Audio Surface'` to the spotify
-  `args` in `ci.yml` to turn it on.
+  `args` in `builds.json` to turn it on.
 
 Only Spotify **9.2.8.2987** is supported (bundle v1.152.0): upload `Spotify-9.2.8.2987.apk` to the
 `stock-spotify` release, or patch.sh fetches it with apkget (see README). **Restore Spotify APK
