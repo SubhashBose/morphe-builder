@@ -71,7 +71,7 @@ google-photos  com.google.android.apps.photos         Google-Photos  RookieEnoug
 reddit         com.reddit.frontpage                   Reddit         MorpheApp/morphe-patches
 mygate         com.mygate.user                        mygate         bufferk/morphe-patches
 spotify        com.spotify.music                      Spotify        k4z3x0r/kazexor-patches
-truecaller     com.truecaller                         Truecaller     heval99/Heval-Morphe-Patches
+truecaller     com.truecaller                         Truecaller     bufferk/morphe-patches
 "
 
 # SHA-256 of each app's publisher signing certificate. An APK fetched with apkget from an
