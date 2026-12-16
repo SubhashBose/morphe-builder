@@ -7,7 +7,7 @@
 #
 # Settings (all optional, pass as environment variables):
 #
-#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | custom
+#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | truecaller | custom
 #                     (the apps are in APPS below)
 #   apk_version       stock app version to patch. Default: the newest version the patches
 #                     support, from the stock APK release, else fetched with apkget; if
@@ -71,6 +71,7 @@ google-photos  com.google.android.apps.photos         Google-Photos  RookieEnoug
 reddit         com.reddit.frontpage                   Reddit         MorpheApp/morphe-patches
 mygate         com.mygate.user                        mygate         bufferk/morphe-patches
 spotify        com.spotify.music                      Spotify        k4z3x0r/kazexor-patches
+truecaller     com.truecaller                         Truecaller     heval99/Heval-Morphe-Patches
 "
 
 # SHA-256 of each app's publisher signing certificate. An APK fetched with apkget from an
@@ -83,6 +84,7 @@ com.google.android.apps.youtube.music  a2a1ad7ba7f41dfca4514e2afeb90691719af6d0f
 com.google.android.apps.photos         3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a
 com.mygate.user                        50639f303e2376ba70ed5445f97fa08221e9abbe1ee2bde56ea58d953ac2d3c6
 com.spotify.music                      6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd
+com.truecaller                         7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae
 "
 
 # repo whose latest release provides apkget when it is not installed

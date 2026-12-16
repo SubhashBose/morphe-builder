@@ -9,6 +9,7 @@ Patch bundles used by `patch.sh`:
 | Google Photos | [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) (community bundle) | 7.92.0.977185651, 7.80.0.929302933 |
 | MyGate (`com.mygate.user`) | [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (community bundle) | 7.38.2 |
 | Spotify (`com.spotify.music`) | [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches) (community bundle, KazeXor Patches — k4z3x0r) | 9.2.8.2987 |
+| Truecaller (`com.truecaller`) | [heval99/Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) (community bundle) | 26.48.7 |
 
 Check the current list with:
 
@@ -88,6 +89,7 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | Google Photos | Photos Premium | Custom app name (`app_name`) |
 | MyGate | mygate Premium | Custom app name (`app_name`) |
 | Spotify | Spotify Premium | Custom app name (`app_name`) |
+| Truecaller | Truecaller Premium | Custom app name (`app_name`) |
 
 ## YouTube Music and Google Photos
 
@@ -137,6 +139,38 @@ with the same keystore updates in place.
 
 The bundle's license (GPL-3.0 with §7(b) terms) asks for the credit line above in the README and
 in the release notes of distributed apks.
+
+## Truecaller
+
+[heval99/Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) (GPL-3.0),
+latest stable release (v3.4.0; its `-dev` pre-releases are not used): 40 Truecaller patches,
+15 on by default, plus 5 turned on here (20 in all). On by default:
+
+- **Enable Premium** (server features such as Who viewed me stay locked), **Disable ads**,
+  **Hide promotions**, **Hide surveys**, **Disable nags**, **Disable update prompts**;
+- privacy: **Disable telemetry**, **Disable contact upload** (Chat can no longer find which
+  contacts use it), **Privacy defaults**, **Disable auto-launch**;
+- **GmsCore support** (Google sign-in and Drive backup through MicroG-RE, which the CI ships)
+  and **Spoof signature** (Google features that check the original signature);
+- **Patch settings** (a screen to switch the patched features), **Hide Wear OS settings**.
+
+Also turned on (`args` in `builds.json`):
+
+- **Disable Who viewed me**: others are not told you viewed their profile;
+- **Fix T9 contact search**: T9 search finds new contacts;
+- **Hide subscription offers**: hides the plan purchase buttons in Premium settings;
+- **Turn off Ad Campaign Analytics**: that Privacy Center toggle starts off;
+- **Hide family button**: turns off Family Protection and the Family plan and hides their button.
+
+The other 20 are off: UI tweaks such as hiding tabs (Assistant, Blocking, Messages, Premium,
+Scam feed), the floating navigation bar, the classic call log, swapping the answer and
+decline buttons, **Use SMS for verification codes** and more. Turn one on with
+`-e '<patch name>'` in the truecaller `args` in `builds.json`; the full list is in the
+bundle's [README](https://github.com/heval99/Heval-Morphe-Patches#-messaging-email--calls).
+
+Supported: **26.48.7**. Upload `Truecaller-26.48.7.apkm` (Truecaller ships as a bundle) to the
+`stock-truecaller` release, or patch.sh fetches it with apkget. The publisher certificate in
+`PUBLISHER_CERTS` is the one the bundle lists for `com.truecaller`.
 
 ## Installing
 

@@ -10,5 +10,8 @@
   { "name": "mygate", "app": "mygate", "args": "",
     "app_name": "mygate Premium" },
   { "name": "spotify", "app": "spotify", "args": "",
-    "app_name": "Spotify Premium" }
+    "app_name": "Spotify Premium" },
+  { "name": "truecaller", "app": "truecaller",
+    "args": "-e 'Disable Who viewed me' -e 'Fix T9 contact search' -e 'Hide subscription offers' -e 'Turn off Ad Campaign Analytics' -e 'Hide family button'",
+    "app_name": "Truecaller Premium" }
 ]

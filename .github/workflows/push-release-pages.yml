@@ -20,7 +20,7 @@ jobs:
           PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
           # builds (ci.yml names) on the page; youtube is left out as before: its apk has the
           # same name as youtube-black's
-          PAGE_APPS: youtube-black music photos mygate spotify microg
+          PAGE_APPS: youtube-black music photos mygate spotify truecaller microg
         run: |
           [ -n "$PAGEBALL_PASS" ] || { echo "::error::the PAGEBALL_PASS secret is not set"; exit 1; }
           # all releases; the build releases are tagged <YYYY-MM-DD_HHMMSS>-<name>

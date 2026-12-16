@@ -41,11 +41,11 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 
 | variable | default | meaning |
 |---|---|---|
-| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify` or `custom` |
+| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify`, `truecaller` or `custom` |
 | `apk_version` | newest supported: uploaded, else apkget, else stop | stock version to patch |
 | `apk_filename` | | local stock apk/apkm/xapk/apks; needed for `custom`, skips the download otherwise |
 | `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-builder` | repo whose releases (`stock-<app>`) hold the stock apks |
-| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate), `k4z3x0r/kazexor-patches` (spotify) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
+| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate), `k4z3x0r/kazexor-patches` (spotify), `heval99/Heval-Morphe-Patches` (truecaller) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
 | `patches_tag`, `cli_tag` | latest release | pin a patches / CLI release tag, e.g. `v2.5.0` |
 | `force` | `0` | `1` = patch a version the bundle does not support: `apk_version` or a local `apk_filename`; without `apk_version`, when the newest supported version is neither uploaded nor fetched, an older uploaded one (the newest supported, else the newest) |
 | `output_name` | `<app>` | name in the output file `morphe-<name>-<version>.apk`, e.g. `yt-music` |
@@ -97,7 +97,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 ## GitHub Actions
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, music (youtube-music), photos
-  (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  (google-photos), mygate, spotify and truecaller, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
   The builds (name, patch.sh app, extra Morphe arguments, launcher name) are in `builds.json`;
   a new build there also needs its checkbox in `ci.yml`'s inputs.
   "Run workflow" has optional inputs:
@@ -122,7 +122,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
   signing keystore (alias `alias`, password `ReVanced`); `PAGEBALL_PASS` = the password of
   the release zips (a build without it fails at the release step).
 - **Push release pages** (`push-release-pages.yml`): takes the newest release of each app
-  (by time, not by version: youtube-black, music, photos, mygate, spotify, microg; plain
+  (by time, not by version: youtube-black, music, photos, mygate, spotify, truecaller, microg; plain
   youtube is left out as before), and publishes the pageball to `RV_APPS_REPO_PATH` as before.
 - **Push release** (`push-release.yml`): publishes the apks of the last CI run's artifacts.
 - **Supported versions** (`versions.yml`): run it to see, in the run's summary, the
@@ -134,8 +134,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 When the bundle moves to a new app version, upload the stock apk
 (`YouTube-<version>.apk`, `YouTube-Music-<version>.apk`, `Google-Photos-<version>.apk`,
-`mygate-<version>.apk`, `Spotify-<version>.apk`, or `.apkm`) to the release tagged `stock-youtube`,
-`stock-youtube-music`, `stock-google-photos`, `stock-mygate` or `stock-spotify`. `patch.sh` stops if
+`mygate-<version>.apk`, `Spotify-<version>.apk`, `Truecaller-<version>.apk`, or `.apkm`) to the
+release tagged `stock-youtube`, `stock-youtube-music`, `stock-google-photos`, `stock-mygate`,
+`stock-spotify` or `stock-truecaller`. `patch.sh` stops if
 the apk is a different app than expected. The CI log lists the supported versions when none is uploaded.
 
 ### Build releases
@@ -185,5 +186,6 @@ turns apkget off (only uploaded apks are used).
 
 Patch bundles: [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches),
 [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) (Google Photos),
-[bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (MyGate) and
-**KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)** (Spotify).
+[bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (MyGate),
+**KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)** (Spotify) and
+[heval99/Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) (Truecaller).
