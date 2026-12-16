@@ -10,7 +10,5 @@
   { "name": "mygate", "app": "mygate", "args": "",
     "app_name": "mygate Premium" },
   { "name": "spotify", "app": "spotify", "args": "",
-    "app_name": "Spotify Premium" },
-  { "name": "truecaller", "app": "truecaller", "args": "",
-    "app_name": "Truecaller Premium" }
+    "app_name": "Spotify Premium" }
 ]

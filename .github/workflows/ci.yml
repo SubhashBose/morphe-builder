@@ -32,10 +32,6 @@ on:
         description: 'Spotify'
         type: boolean
         default: true
-      truecaller:
-        description: 'Truecaller'
-        type: boolean
-        default: true
       microg:
         description: 'MicroG-RE'
         type: boolean
@@ -43,7 +39,7 @@ on:
       versions:
         description: >-
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
-          google-photos, mygate, spotify, truecaller), e.g. "mygate=7.42.0 youtube=21.40.1". A version
+          google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1". A version
           missing from its stock-<app> release is fetched with apkget. Apps not listed use
           the newest supported version (uploaded, else apkget, else the build stops).
         type: string

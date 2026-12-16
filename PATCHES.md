@@ -89,7 +89,6 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | Google Photos | Photos Premium | Custom app name (`app_name`) |
 | MyGate | mygate Premium | Custom app name (`app_name`) |
 | Spotify | Spotify Premium | Custom app name (`app_name`) |
-| Truecaller | Truecaller Premium | Custom app name (`app_name`) |
 
 ## YouTube Music and Google Photos
 
@@ -141,6 +140,11 @@ The bundle's license (GPL-3.0 with §7(b) terms) asks for the credit line above 
 in the release notes of distributed apks.
 
 ## Truecaller
+
+**Not built by CI** (it is not in `builds.json`): patch it by hand with
+`what_to_patch=truecaller ./patch.sh`, or add it back to `builds.json` (with
+`"app_name": "Truecaller Premium"`), the CI checkbox and the `PAGE_APPS` of
+`push-release-pages.yml` to build it again.
 
 [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (the MyGate bundle, GPL-3.0)
 has 7 Truecaller patches, all on by default and used as they are: **Enable premium

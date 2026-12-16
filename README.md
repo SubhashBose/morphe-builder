@@ -97,7 +97,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 ## GitHub Actions
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, music (youtube-music), photos
-  (google-photos), mygate, spotify and truecaller, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
   The builds (name, patch.sh app, extra Morphe arguments, launcher name) are in `builds.json`;
   a new build there also needs its checkbox in `ci.yml`'s inputs.
   "Run workflow" has optional inputs:
@@ -122,7 +122,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
   signing keystore (alias `alias`, password `ReVanced`); `PAGEBALL_PASS` = the password of
   the release zips (a build without it fails at the release step).
 - **Push release pages** (`push-release-pages.yml`): takes the newest release of each app
-  (by time, not by version: youtube-black, music, photos, mygate, spotify, truecaller, microg; plain
+  (by time, not by version: youtube-black, music, photos, mygate, spotify, microg; plain
   youtube is left out as before), and publishes the pageball to `RV_APPS_REPO_PATH` as before.
 - **Push release** (`push-release.yml`): publishes the apks of the last CI run's artifacts.
 - **Supported versions** (`versions.yml`): run it to see, in the run's summary, the
