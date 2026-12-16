@@ -138,6 +138,7 @@ jobs:
           #   out       apk file name morphe-<out>-<version>.apk (default: app)
           #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
           #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
+          #   page      false: left off the page by push-release-pages.yml (default: on it)
           # unticked apps are left out; runs without inputs (scheduled) have every app ticked.
           # With only-new (always on in scheduled runs), also the builds that are up to date,
           # unless "versions" names their app.

@@ -1,6 +1,6 @@
 [
   { "name": "youtube", "app": "youtube",
-    "args": "-d 'Theme'" },
+    "args": "-d 'Theme'", "page": false },
   { "name": "youtube-black", "app": "youtube",
     "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
   { "name": "music", "app": "youtube-music", "out": "yt-music",

@@ -1,4 +1,5 @@
-# RV_APPS_REPO_TOKEN fine grained permission permissions: "Contents" :write 
+# RV_APPS_REPO_TOKEN fine grained permissions on RV_APPS_REPO_PATH: "Contents": write (release and
+# trigger), "Actions": read (the publish result; without it the result is not shown)
 # RV_APPS_REPO_PATH is target USER/REPO
 
 name: Push release pages
@@ -18,11 +19,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PAGEBALL_PASS: ${{ secrets.PAGEBALL_PASS }}
-          # builds (ci.yml names) on the page; youtube is left out as before: its apk has the
-          # same name as youtube-black's
-          PAGE_APPS: youtube-black music photos mygate spotify microg
         run: |
           [ -n "$PAGEBALL_PASS" ] || { echo "::error::the PAGEBALL_PASS secret is not set"; exit 1; }
+          # the builds in builds.json without "page": false (youtube: its apk has the same name
+          # as youtube-black's), and MicroG-RE (ci.yml's gmscore job)
+          PAGE_APPS="$(jq -r '.[] | select(.page != false) | .name' builds.json | xargs) microg"
+          echo "apps on the page: $PAGE_APPS"
           # all releases; the build releases are tagged <YYYY-MM-DD_HHMMSS>-<name>
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s 'add // []' > releases.json
           found=0
@@ -83,7 +85,48 @@ jobs:
           repository: "${{ secrets.RV_APPS_REPO_PATH }}"
           token: "${{ secrets.RV_APPS_REPO_TOKEN }}"
 
-      - name: Trigger Publish Page remote
+      - name: Trigger Publish Page remote and wait for it
+        env:
+          TOKEN: ${{ secrets.RV_APPS_REPO_TOKEN }}
+          REMOTE: ${{ secrets.RV_APPS_REPO_PATH }}
         run: |
-            curl -H "Authorization: token ${{ secrets.RV_APPS_REPO_TOKEN }}" https://api.github.com/repos/${{ secrets.RV_APPS_REPO_PATH }}/dispatches --request POST --data '{"event_type": "Publish Page Trigger"}' -s
-        
+            api() { curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' "$@"; }
+            # repository_dispatch returns no run id: take the first run of that event after now
+            # (a little earlier, for clock differences)
+            since=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+            api -X POST "https://api.github.com/repos/$REMOTE/dispatches" -d '{"event_type": "Publish Page Trigger"}' ||
+              { echo "::error::triggering the publish workflow failed"; exit 1; }
+            echo "triggered the publish workflow"
+
+            # reading the runs needs "Actions: read" on RV_APPS_REPO_TOKEN
+            runs() { api "https://api.github.com/repos/$REMOTE/actions/runs?event=repository_dispatch&created=%3E%3D$since&per_page=20"; }
+            if ! runs >/dev/null; then
+              echo "::warning::cannot read the publish workflow's runs: give RV_APPS_REPO_TOKEN \"Actions: read\" to see its result here"
+              echo "Publish page: triggered (result unknown: the token cannot read Actions)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            run=""
+            for i in $(seq 24); do  # up to 2 minutes for the run to appear
+              run=$(runs | jq -r '[.workflow_runs[]] | sort_by(.created_at) | first | .id // empty')
+              [ -n "$run" ] && break
+              sleep 5
+            done
+            [ -n "$run" ] || { echo "::error::the publish workflow did not start"; exit 1; }
+            echo "publish run $run started, waiting for it"
+            for i in $(seq 120); do  # up to 30 minutes
+              read -r status conclusion < <(api "https://api.github.com/repos/$REMOTE/actions/runs/$run" |
+                jq -r '"\(.status) \(.conclusion // "-")"')
+              [ "$status" = completed ] && break
+              sleep 15
+            done
+            echo "publish run: $status, $conclusion"
+            {
+              echo "### Publish page: ${conclusion/-/$status}"
+              echo
+              echo "| Job | Result | Failed steps |"
+              echo "|---|---|---|"
+              api "https://api.github.com/repos/$REMOTE/actions/runs/$run/jobs" | jq -r '.jobs[] |
+                "| \(.name) | \(.conclusion // .status) | \([.steps[]? | select(.conclusion == "failure") | .name] | join(", ") | if . == "" then "-" else . end) |"'
+            } >> "$GITHUB_STEP_SUMMARY"
+            [ "$status" = completed ] || { echo "::error::the publish workflow did not finish in 30 minutes"; exit 1; }
+            [ "$conclusion" = success ] || { echo "::error::the publish workflow ended: $conclusion"; exit 1; }
