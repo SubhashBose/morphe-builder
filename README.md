@@ -115,11 +115,13 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
     its latest version is not released yet. The comparison is in the run's summary
     (`./patch.sh --outdated-builds` lists the same builds locally);
   - **delete-artifacts** (ticked by default): once the apks are in the releases, the run's
-    artifacts are deleted. Untick it to keep them, e.g. for Push release below.
+    artifacts are deleted. Untick it to keep them, e.g. for Push release below;
+  - **push-pages** (unticked by default, always on in the daily scheduled run): once the
+    builds are done, start Push release pages if the run released anything.
 
   Each build (and MicroG-RE) is published as its own release in this repo, see
-  [Build releases](#build-releases). A scheduled run that released anything then starts
-  Push release pages. Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the
+  [Build releases](#build-releases). A scheduled run that released anything (or a manual
+  run with **push-pages** ticked) then starts Push release pages. Secrets: `REVANCED_CREATOR_KEYSTORE` = base64 of the
   signing keystore (alias `alias`, password `ReVanced`); `PAGEBALL_PASS` = the password of
   the release zips (a build without it fails at the release step).
 - **Push release pages** (`push-release-pages.yml`): takes the newest release of each app

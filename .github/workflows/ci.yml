@@ -64,6 +64,12 @@ on:
           which takes the apks from the artifacts, then has nothing to publish)
         type: boolean
         default: true
+      push-pages:
+        description: >-
+          Push release pages: once the builds are done, run push-release-pages.yml if this
+          run released anything (the daily scheduled run always does)
+        type: boolean
+        default: false
 
 # Patch names and why they are disabled: see PATCHES.md
 env:
@@ -332,7 +338,7 @@ jobs:
   push-pages:
     needs: [prepare, build, gmscore]
     # also when some builds failed: the others may have released
-    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.push-pages) }}
     runs-on: ubuntu-latest
     permissions:
       actions: write  # start push-release-pages.yml
