@@ -4,7 +4,7 @@
   { "name": "youtube-black", "app": "youtube",
     "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
   { "name": "youtube_legacy", "app": "youtube", "out": "youtube_legacy", "version": "21.23.492",
-    "args": "-e 'Theme' -OdarkThemeColor='@android:color/black'" },
+    "args": "-d 'Theme'" },
   { "name": "music", "app": "youtube-music", "out": "yt-music",
     "args": "-e 'Custom branding' -OcustomName='YT Music Premium' -OcustomIcon='./YTMusic-IconSet'" },
   { "name": "photos", "app": "google-photos", "args": "",
