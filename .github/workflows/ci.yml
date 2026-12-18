@@ -16,6 +16,10 @@ on:
         description: 'YouTube (black theme)'
         type: boolean
         default: true
+      youtube_legacy:
+        description: 'YouTube legacy (black theme, pinned for Android 9 or Fire OS 7)'
+        type: boolean
+        default: true
       music:
         description: 'YouTube Music'
         type: boolean
@@ -39,7 +43,8 @@ on:
       versions:
         description: >-
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
-          google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1". A version
+          google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
+          builds with a pinned version (youtube_legacy). A version
           missing from its stock-<app> release is fetched with apkget. Apps not listed use
           the newest supported version (uploaded, else apkget, else the build stops).
         type: string
@@ -145,13 +150,16 @@ jobs:
           #   args      extra Morphe CLI arguments (youtube also gets YT_DISABLED and YT_BRANDING)
           #   app_name  launcher name, by custom-patches "Custom app name" (bundles without branding)
           #   page      false: left off the page by push-release-pages.yml (default: on it)
+          #   version   pins the stock version (default: the newest supported); the "versions"
+          #             input does not change it
           # unticked apps are left out; runs without inputs (scheduled) have every app ticked.
           # With only-new (always on in scheduled runs), also the builds that are up to date,
-          # unless "versions" names their app.
+          # unless "versions" names their app (and they have no pinned version).
           builds=$(jq -c --argjson in "${INPUTS:-null}" --argjson only "${ONLY:-null}" '
             (($in // {}).versions // "" | [splits("\\s+") | select(. != "") | split("=")[0]]) as $given
             | [.[] | select(($in // {})[.name] != false)
-                | select($only == null or (.name as $n | $only | index($n)) or (.app as $a | $given | index($a)))]' builds.json)
+                | select($only == null or (.name as $n | $only | index($n))
+                    or (.version == null and (.app as $a | $given | index($a))))]' builds.json)
           echo "builds: $builds"
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
           echo "timestamp=$(date -u +%Y-%m-%d_%H%M%S)" >> "$GITHUB_OUTPUT"
@@ -209,8 +217,15 @@ jobs:
           apkget_proxy: ${{ secrets.PROXY_ADDRESS }}
           MATRIX_ARGS: ${{ matrix.args }}
           VERSIONS: ${{ inputs.versions }}
+          PIN: ${{ matrix.version }}
           force: ${{ inputs.force && '1' || '0' }}
         run: |
+          if [ -n "$PIN" ]; then
+            # builds.json pins this build's stock version: the versions input is not for it
+            export apk_version="$PIN"
+            echo "$what_to_patch version pinned in builds.json: $apk_version (force=$force)"
+            VERSIONS=""
+          fi
           for app_version in $VERSIONS; do
             if [ "${app_version%%=*}" = "$what_to_patch" ]; then
               export apk_version="${app_version#*=}"

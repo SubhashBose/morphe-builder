@@ -96,22 +96,26 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 ## GitHub Actions
 
-- **CI** (`ci.yml`): builds youtube, youtube-black, music (youtube-music), photos
-  (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
-  The builds (name, patch.sh app, extra Morphe arguments, launcher name, whether on the page)
-  are in `builds.json`;
+- **CI** (`ci.yml`): builds youtube, youtube-black, youtube_legacy, music (youtube-music),
+  photos (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  The builds (name, patch.sh app, extra Morphe arguments, launcher name, whether on the page,
+  pinned stock version) are in `builds.json`. **youtube_legacy** is youtube-black pinned to
+  YouTube 21.23.492, the newest the patches support that runs on Android 9 (e.g. Fire OS 7
+  tablets; 21.28 and newer need Android 10); its apk is `morphe-youtube_legacy-<version>.apk`;
   a new build there also needs its checkbox in `ci.yml`'s inputs.
   "Run workflow" has optional inputs:
   - a checkbox per app (all ticked by default): unticked apps are not built;
   - **versions**, stock versions per app (patch.sh names) such as `mygate=7.42.0 youtube=21.40.1`.
     A version that is not in the app's `stock-<app>` release is fetched with apkget (see below);
-    other apps build their newest supported version, see `apk_version`;
+    other apps build their newest supported version, see `apk_version`. A build with a pinned
+    `"version"` in `builds.json` (youtube_legacy) always builds that one;
   - **force**, to patch versions the bundle does not support. A forced build is not
     guaranteed to work: patches that do not find their code in that version fail or do less;
   - **only-new** (ticked by default, always on in the daily scheduled run): build an app
-    only if its patches' newest supported version is newer than the version of its latest
+    only if its patches' newest supported version (a pinned build: its pinned version) is
+    newer than the version of its latest
     patched release (or it has none, or its patches name no
-    versions); apps named in **versions** are always built. MicroG-RE is downloaded only if
+    versions); apps named in **versions** are always built (except pinned builds). MicroG-RE is downloaded only if
     its latest version is not released yet. The comparison is in the run's summary
     (`./patch.sh --outdated-builds` lists the same builds locally);
   - **delete-artifacts** (ticked by default): once the apks are in the releases, the run's

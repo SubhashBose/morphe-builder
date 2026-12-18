@@ -57,8 +57,9 @@
 #
 #   ./patch.sh --outdated-builds
 #
-# prints the builds in builds.json whose app's newest supported version is newer than the
-# build's latest patched release (or that have none); CI's only-new input builds only these.
+# prints the builds in builds.json whose app's newest supported version (or the build's pinned
+# "version") is newer than the build's latest patched release (or that have none); CI's
+# only-new input builds only these.
 
 set -eo pipefail
 
@@ -356,8 +357,26 @@ build_status() {
     fi
 }
 
+# build_pin <build>: the stock version builds.json pins the build to ("version"), if any
+build_pin() {
+    jq -r --arg b "$1" '.[] | select(.name == $b) | .version // empty' "$script_dir/builds.json" 2>/dev/null || true
+}
+
+# build_check <build> <newest supported version or ""> <supported versions, one per line>:
+# build_status against the version the build patches: its pin (build_pin), else the newest
+# supported one; also sets pin. A pin the patches no longer support is never outdated: CI's
+# only-new leaves the build out (built anyway, it would stop unless forced).
+build_check() {
+    pin=$(build_pin "$1")
+    build_status "$1" "${pin:-$2}"
+    if [ -n "$pin" ] && [ -n "$3" ] && ! grep -qxF "$pin" <<<"$3"; then
+        outdated=no
+        why="pinned $pin is not supported by the patches"
+    fi
+}
+
 list_versions() {
-    local apps app summary="" line v n use top list builds b md txt patched_md patched_txt
+    local apps app summary="" line v n use top list sup builds b md txt patched_md patched_txt
     setup
     apps=${what_to_patch:-$(app_names)}
     load_patched
@@ -366,6 +385,7 @@ list_versions() {
     for app in $apps; do
         app_patches "$app"
         list=""
+        sup=""
         use=""
         top=""
         assets=$(stock_assets "$app" 2>/dev/null) || assets=""
@@ -373,6 +393,7 @@ list_versions() {
         while read -r v n; do
             [ -n "$v" ] || continue
             list+="${list:+, }$v ($n)"
+            sup+="$v"$'\n'
             [ -n "$top" ] || top=$v
             if [ -z "$use" ] && [ -n "$(asset_for "$v")" ]; then use=$v; fi
             out "    $v  ($n patches)$([ -n "$(asset_for "$v")" ] && echo "  uploaded")"
@@ -400,10 +421,14 @@ list_versions() {
             patched_md="?"; patched_txt="? (could not list the releases of $release_repo)"
         else
             for b in $builds; do
-                build_status "$b" "$top"
+                build_check "$b" "$top" "$sup"
                 [ "$(wc -w <<<"$builds")" -gt 1 ] && { md="$b "; txt="$b "; } || { md=""; txt=""; }
                 if [ -n "$pver" ]; then md+="[$pver]($purl)"; txt+="$pver"; else md+="none"; txt+="none"; fi
-                [ "$why" != "newer version" ] || { md+=" (outdated)"; txt+=" (outdated)"; }
+                [ -z "$pin" ] || { md+=" (pinned $pin)"; txt+=" (pinned $pin)"; }
+                case $why in
+                    "newer version") md+=" (outdated)"; txt+=" (outdated)" ;;
+                    pinned*) md+=" (pin not supported)"; txt+=" (pin not supported)" ;;
+                esac
                 patched_md+="${patched_md:+<br>}$md"
                 patched_txt+="${patched_txt:+, }$txt"
             done
@@ -419,21 +444,22 @@ list_versions() {
 }
 
 # outdated_builds: prints (one per line) the builds in builds.json that are outdated (see
-# build_status). Logs go to stderr; with GITHUB_STEP_SUMMARY set, the comparison is also
+# build_check). Logs go to stderr; with GITHUB_STEP_SUMMARY set, the comparison is also
 # written to the job summary.
 outdated_builds() {
-    local app b top summary
+    local app b top sup summary
     exec 3>&1 1>&2
     setup
     load_patched strict
-    summary="| Build | Newest supported | Latest patched | Build |"$'\n'"|---|---|---|---|"$'\n'
+    summary="| Build | Version to patch | Latest patched | Build |"$'\n'"|---|---|---|---|"$'\n'
     for app in $(jq -r '.[].app' "$script_dir/builds.json" | awk '!seen[$0]++'); do
         app_patches "$app"
-        top=$(supported_versions "$bundle_file" "$package" | awk 'NR == 1 { print $1 }')
+        sup=$(supported_versions "$bundle_file" "$package" | awk '{ print $1 }')
+        top=$(head -n1 <<<"$sup")
         for b in $(builds_of "$app"); do
-            build_status "$b" "$top"
-            out "${YELLOW}$b: newest supported ${top:--}, latest patched ${pver:--}: $why${NC}"
-            summary+="| $b | ${top:--} | ${pver:--} | $outdated ($why) |"$'\n'
+            build_check "$b" "$top" "$sup"
+            out "${YELLOW}$b: $([ -n "$pin" ] && echo "pinned $pin" || echo "newest supported ${top:--}"), latest patched ${pver:--}: $why${NC}"
+            summary+="| $b | $([ -n "$pin" ] && echo "$pin (pinned)" || echo "${top:--}") | ${pver:--} | $outdated ($why) |"$'\n'
             [ "$outdated" = no ] || echo "$b" >&3
         done
     done

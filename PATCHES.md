@@ -32,6 +32,14 @@ coming back.
 |---|---|---|
 | Theme (`-d` normal, `-e` black) | Theme | `-d` normal; black: `-e` with `darkThemeColor=@android:color/black` |
 | Custom branding (`customName`, `customIcon`) | Custom branding (same option keys) | enabled; icon files copied to `morphe_adaptive_*_custom.png`, notification and themed icons added from `icons/youtube/` |
+
+**youtube_legacy** is the youtube-black build pinned to YouTube **21.23.492** (`"version"` in
+`builds.json`), for Android 9 devices such as Fire OS 7 tablets: the Morphe patches give
+YouTube 21.28.208 and newer minSdk 29 (Android 10), which Android 9 refuses to install
+("There was a problem parsing the package"); 21.23.492 needs minSdk 28 (Android 9), 20.26.46
+minSdk 26 (Android 8). Its stock apk `YouTube-21.23.492.apk` is in the `stock-youtube` release.
+When the patches drop 21.23.492, only-new stops building it (its last release stays on the
+page) and `--list-versions` marks it "pin not supported"; building it anyway then needs force.
 | External downloads | Downloads (also adds in-app download) | disabled |
 | Hide autoplay button, Hide captions button, Hide player buttons | Hide player overlay buttons (one patch for all of them, plus cast button) | disabled |
 | Hide endscreen cards | Hide end screen cards | disabled |
