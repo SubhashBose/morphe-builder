@@ -33,7 +33,7 @@ coming back.
 | Theme (`-d` normal, `-e` black) | Theme | `-d` normal; black: `-e` with `darkThemeColor=@android:color/black` |
 | Custom branding (`customName`, `customIcon`) | Custom branding (same option keys) | enabled; icon files copied to `morphe_adaptive_*_custom.png`, notification and themed icons added from `icons/youtube/` |
 
-**youtube_legacy** is the youtube-black build pinned to YouTube **21.23.492** (`"version"` in
+**youtube_legacy** is the youtube build pinned to YouTube **21.23.492** (`"version"` in
 `builds.json`), for Android 9 devices such as Fire OS 7 tablets: the Morphe patches give
 YouTube 21.28.208 and newer minSdk 29 (Android 10), which Android 9 refuses to install
 ("There was a problem parsing the package"); 21.23.492 needs minSdk 28 (Android 9), 20.26.46
@@ -122,6 +122,11 @@ It was switched from tokudai-vs/tokudai-patches, whose builds showed no notifica
 bundle used MicroG-RE but did not fix the certificate check.
 
 ## Spotify
+
+**Not built by CI for now** (it is not in `builds.json`): the patched app starts but shows no
+content, only "Something went wrong". Patch it by hand with `what_to_patch=spotify ./patch.sh`.
+To build it again, add `{ "name": "spotify", "app": "spotify", "args": "" }` to `builds.json`, a
+`spotify` checkbox to `ci.yml`'s inputs, and uncomment it in `.woodpecker.yml`.
 
 [KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)](https://github.com/k4z3x0r/kazexor-patches),
 48 Spotify patches, 45 on by default: ad and upsell removal (in-app promos, audio-ad slots and

@@ -28,4 +28,4 @@ matrix:
     - google-photos
     - reddit
     - mygate
-    - spotify
+    # - spotify  # disabled for now, see PATCHES.md

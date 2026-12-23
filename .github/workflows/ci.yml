@@ -17,7 +17,7 @@ on:
         type: boolean
         default: true
       youtube_legacy:
-        description: 'YouTube legacy (black theme, pinned for Android 9 or Fire OS 7)'
+        description: 'YouTube legacy (pinned for Android 9 or Fire OS 7)'
         type: boolean
         default: true
       music:
@@ -32,10 +32,6 @@ on:
         description: 'MyGate'
         type: boolean
         default: true
-      spotify:
-        description: 'Spotify'
-        type: boolean
-        default: true
       microg:
         description: 'MicroG-RE'
         type: boolean
@@ -43,7 +39,7 @@ on:
       versions:
         description: >-
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
-          google-photos, mygate, spotify), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
+          google-photos, mygate), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
           builds with a pinned version (youtube_legacy). A version
           missing from its stock-<app> release is fetched with apkget. Apps not listed use
           the newest supported version (uploaded, else apkget, else the build stops).
@@ -65,8 +61,7 @@ on:
         default: true
       delete-artifacts:
         description: >-
-          Delete this run's artifacts once the apks are in the releases (Push release,
-          which takes the apks from the artifacts, then has nothing to publish)
+          Delete this run's artifacts once the apks are in the releases
         type: boolean
         default: true
       push-pages:

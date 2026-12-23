@@ -97,9 +97,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 ## GitHub Actions
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, youtube_legacy, music (youtube-music),
-  photos (google-photos), mygate and spotify, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  photos (google-photos) and mygate, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
   The builds (name, patch.sh app, extra Morphe arguments, launcher name, whether on the page,
-  pinned stock version) are in `builds.json`. **youtube_legacy** is youtube-black pinned to
+  pinned stock version) are in `builds.json`. **youtube_legacy** is youtube pinned to
   YouTube 21.23.492, the newest the patches support that runs on Android 9 (e.g. Fire OS 7
   tablets; 21.28 and newer need Android 10); its apk is `morphe-youtube_legacy-<version>.apk`;
   a new build there also needs its checkbox in `ci.yml`'s inputs.
