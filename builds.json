@@ -10,5 +10,6 @@
   { "name": "photos", "app": "google-photos", "args": "",
     "app_name": "Photos Premium" },
   { "name": "mygate", "app": "mygate", "args": "",
-    "app_name": "mygate Premium" }
+    "app_name": "mygate Premium" },
+  { "name": "protonvpn", "app": "protonvpn", "args": "" }
 ]

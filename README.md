@@ -1,6 +1,6 @@
 # morphe-builder
 
-Builds patched YouTube, YouTube Music, Google Photos, MyGate and Spotify apks with the
+Builds patched YouTube, YouTube Music, Google Photos, MyGate, Spotify and Proton VPN apks with the
 [Morphe CLI](https://github.com/MorpheApp/morphe-desktop) and Morphe patch bundles,
 on GitHub Actions or by hand.
 
@@ -10,7 +10,7 @@ on GitHub Actions or by hand.
 2. asks the bundle which app versions it supports (`list-versions`)
 3. picks the newest version the bundle supports and downloads that stock apk from this
    repo's releases (release tag `stock-<app>`, asset `<App>-<version>.apk` or `.apkm`); if it
-   is not uploaded, fetches it with apkget; if that fails too, it stops (it does not fall
+   is not uploaded, fetches it with apkget (Proton VPN: from F-Droid); if that fails too, it stops (it does not fall
    back to an older version unless `force=1`). It refuses unsupported versions unless `force=1`
 4. checks that every patch named in `-e`/`-d` exists, then patches and signs the apk:
    `morphe-<app>-<version>.apk`
@@ -41,11 +41,11 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 
 | variable | default | meaning |
 |---|---|---|
-| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify`, `truecaller` or `custom` |
-| `apk_version` | newest supported: uploaded, else apkget, else stop | stock version to patch |
+| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify`, `truecaller`, `protonvpn` or `custom` |
+| `apk_version` | newest supported: uploaded, else fetched (apkget or F-Droid), else stop | stock version to patch |
 | `apk_filename` | | local stock apk/apkm/xapk/apks; needed for `custom`, skips the download otherwise |
 | `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-builder` | repo whose releases (`stock-<app>`) hold the stock apks |
-| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate, truecaller), `k4z3x0r/kazexor-patches` (spotify) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
+| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate, truecaller), `k4z3x0r/kazexor-patches` (spotify), `hxreborn/morphe-patches` (protonvpn) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
 | `patches_tag`, `cli_tag` | latest release | pin a patches / CLI release tag, e.g. `v2.5.0` |
 | `force` | `0` | `1` = patch a version the bundle does not support: `apk_version` or a local `apk_filename`; without `apk_version`, when the newest supported version is neither uploaded nor fetched, an older uploaded one (the newest supported, else the newest) |
 | `output_name` | `<app>` | name in the output file `morphe-<name>-<version>.apk`, e.g. `yt-music` |
@@ -54,7 +54,7 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 | `app_name` | | launcher name via our **Custom app name** patch (for apps without **Custom branding**, e.g. photos; needs a JDK) |
 | `defaults_file` | `default-settings/<app>.txt` if it exists | in-app setting defaults, see below; `none` = off |
 | `apkget_proxy` | | HTTP/SOCKS proxy URL for apkget (`-proxy`); CI uses the `PROXY_ADDRESS` secret |
-| `apkget` | `auto` | `auto`: fetch the newest supported version with apkget when it is not uploaded (see below); `0`: only uploaded apks |
+| `apkget` | `auto` | `auto`: fetch the newest supported version with apkget (protonvpn: from F-Droid) when it is not uploaded (see below); `0`: only uploaded apks |
 | `GITHUB_TOKEN` | | avoids GitHub API rate limits |
 | `MORPHE_DATA_DIR` | `./morphe-data` | Morphe's data folder (default keystore, temp files) |
 
@@ -97,7 +97,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 ## GitHub Actions
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, youtube_legacy, music (youtube-music),
-  photos (google-photos) and mygate, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  photos (google-photos), mygate and protonvpn, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
   The builds (name, patch.sh app, extra Morphe arguments, launcher name, whether on the page,
   pinned stock version) are in `builds.json`. **youtube_legacy** is youtube pinned to
   YouTube 21.23.492, the newest the patches support that runs on Android 9 (e.g. Fire OS 7
@@ -106,7 +106,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
   "Run workflow" has optional inputs:
   - a checkbox per app (all ticked by default): unticked apps are not built;
   - **versions**, stock versions per app (patch.sh names) such as `mygate=7.42.0 youtube=21.40.1`.
-    A version that is not in the app's `stock-<app>` release is fetched with apkget (see below);
+    A version that is not in the app's `stock-<app>` release is fetched (see below);
     other apps build their newest supported version, see `apk_version`. A build with a pinned
     `"version"` in `builds.json` (youtube_legacy) always builds that one;
   - **force**, to patch versions the bundle does not support. A forced build is not
@@ -146,9 +146,10 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 
 When the bundle moves to a new app version, upload the stock apk
 (`YouTube-<version>.apk`, `YouTube-Music-<version>.apk`, `Google-Photos-<version>.apk`,
-`mygate-<version>.apk`, `Spotify-<version>.apk`, `Truecaller-<version>.apk`, or `.apkm`) to the
+`mygate-<version>.apk`, `Spotify-<version>.apk`, `Truecaller-<version>.apk`,
+`ProtonVPN-<version>.apk`, or `.apkm`) to the
 release tagged `stock-youtube`, `stock-youtube-music`, `stock-google-photos`, `stock-mygate`,
-`stock-spotify` or `stock-truecaller`. `patch.sh` stops if
+`stock-spotify`, `stock-truecaller` or `stock-protonvpn`. `patch.sh` stops if
 the apk is a different app than expected. The CI log lists the supported versions when none is uploaded.
 
 ### Build releases
@@ -171,13 +172,15 @@ PAGEBALL_PASS=... ./release-zip.sh pack morphe-yt-music-9.35.54.apk
 7-Zip, Keka or The Unarchiver also open the zip with the password (`unzip` cannot: AES), but
 then the apk keeps its encrypted name; rename it to `.apk`.
 
-### Fetching missing stock apks (apkget)
+### Fetching missing stock apks (apkget, F-Droid)
 
 Without `apk_version`, `patch.sh` patches the newest version the bundle supports:
 
 1. that version, if it is uploaded to the app's release;
 2. else that version fetched with [apkget](https://github.com/SubhashBose/apkget) (a fork of igolaizola/apkget with an Uptodown fix) from
-   unofficial mirrors (APKPure, APKCombo, Uptodown, APKMirror, …);
+   unofficial mirrors (APKPure, APKCombo, Uptodown, APKMirror, …), or, for the apps marked
+   `fdroid` in the `APPS` table (protonvpn), from f-droid.org, which keeps about the latest
+   three versions;
 3. else it stops: upload that version. It does not fall back to an older uploaded version,
    so a build (and the daily scheduled run) never re-releases a version already patched.
    With `force=1` it does: the newest uploaded version the bundle supports, else the newest
@@ -192,11 +195,12 @@ A mirror that serves another version than asked for stops the build.
 apkget is used from `PATH`, or else the latest `SubhashBose/apkget` release is downloaded
 (`APKGET_REPO` in `patch.sh`) and its zip checked against the release's checksums file. It needs `python3` and `unzip`. The mirrors often block servers such as GitHub
 Actions, so a fetch can fail: uploading the stock apk stays the reliable way. `apkget=0`
-turns apkget off (only uploaded apks are used).
+turns fetching off, from F-Droid too (only uploaded apks are used).
 
 ## Credits
 
 Patch bundles: [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches),
 [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) (Google Photos),
-[bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (MyGate, Truecaller) and
+[bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (MyGate, Truecaller),
+[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (Proton VPN) and
 **KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)** (Spotify).

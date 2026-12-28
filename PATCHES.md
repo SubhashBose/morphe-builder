@@ -10,6 +10,7 @@ Patch bundles used by `patch.sh`:
 | MyGate (`com.mygate.user`) | [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (community bundle) | 7.38.2 |
 | Spotify (`com.spotify.music`) | [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches) (community bundle, KazeXor Patches — k4z3x0r) | 9.2.8.2987 |
 | Truecaller (`com.truecaller`) | [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (community bundle) | 26.10.6 |
+| Proton VPN, F-Droid version (`ch.protonvpn.android.reproducible`) | [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (community bundle) | 5.22.38.0, 5.22.3.0 |
 
 Check the current list with:
 
@@ -97,6 +98,7 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | Google Photos | Photos Premium | Custom app name (`app_name`) |
 | MyGate | mygate Premium | Custom app name (`app_name`) |
 | Spotify | Spotify (not renamed) | - |
+| Proton VPN | not renamed | - |
 
 ## YouTube Music and Google Photos
 
@@ -173,6 +175,26 @@ MyGate: the app keeps `com.truecaller` and uses the phone's real Google Play ser
 MicroG-RE. Uninstall the official Truecaller first.
 
 It was switched from heval99/Heval-Morphe-Patches (40 patches, Truecaller 26.48.7).
+
+## Proton VPN
+
+[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) "Proton VPN (F-Droid)":
+19 patches, used with their defaults. On (17): unlocks for free plans (NetShield, split
+tunneling, custom DNS, LAN connections, profiles, connection preferences), no wait between
+server changes, free server locations, guest mode, Pause VPN, split tunneling rules, AMOLED
+theme, accent color, Material 3 switches, no telemetry, upgrade promotions or update prompts.
+Off: **Floating navigation bar** and **Hide real IP address**; turn them on with `-e` in the
+protonvpn `args` in `builds.json`.
+
+F-Droid has two Proton VPN packages. The bundle's F-Droid version is
+[`ch.protonvpn.android.reproducible`](https://f-droid.org/packages/ch.protonvpn.android.reproducible/),
+signed by Proton. The other, [`ch.protonvpn.android`](https://f-droid.org/packages/ch.protonvpn.android/),
+is signed by F-Droid; in the bundle that package name stands for the Play Store app.
+
+The stock apk is `ProtonVPN-<version>.apk` in the `stock-protonvpn` release, if there is one,
+else it is fetched from F-Droid. It is one apk for all CPU types, for Android 8 and newer. It
+needs no MicroG. Uninstall the F-Droid app with the same package first; the Play Store app can
+stay.
 
 ## Installing
 

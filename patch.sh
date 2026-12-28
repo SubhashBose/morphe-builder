@@ -7,11 +7,11 @@
 #
 # Settings (all optional, pass as environment variables):
 #
-#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | truecaller | custom
+#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | truecaller | protonvpn | custom
 #                     (the apps are in APPS below)
 #   apk_version       stock app version to patch. Default: the newest version the patches
-#                     support, from the stock APK release, else fetched with apkget; if
-#                     neither has it, it stops (force=1: patches an older uploaded APK).
+#                     support, from the stock APK release, else fetched with apkget (or
+#                     from F-Droid, for the apps marked fdroid in APPS); if neither has it, it stops (force=1: patches an older uploaded APK).
 #   apk_filename      local stock APK (.apk/.apkm/.xapk/.apks). Required for "custom";
 #                     for other apps it skips the download and the version lookup.
 #   apk_repo          GitHub repo whose releases hold the stock APKs, one release per app,
@@ -40,7 +40,8 @@
 #                     apk_version) is not uploaded to the stock APK release, fetch it from
 #                     unofficial mirrors with apkget (github.com/SubhashBose/apkget) and use it
 #                     only if it is signed by the app's publisher (PUBLISHER_CERTS below).
-#                     Needs python3 and unzip. 0: only use uploaded APKs.
+#                     Needs python3 and unzip. Apps marked fdroid in APPS are fetched from
+#                     f-droid.org instead, with the same check. 0: only use uploaded APKs.
 #   apkget_proxy      HTTP or SOCKS proxy URL for apkget (its -proxy flag), e.g.
 #                     socks5://user:pass@host:1080. CI sets it from the PROXY_ADDRESS secret.
 #   GITHUB_TOKEN      optional, avoids GitHub API rate limits
@@ -64,7 +65,9 @@
 set -eo pipefail
 
 # Apps: name (what_to_patch; the stock APK release is tagged stock-<name>), package, stock APK file
-# prefix (<prefix>-<version>.apk), default patches repo. A new row is patched and listed.
+# prefix (<prefix>-<version>.apk), default patches repo, and where a stock APK that is not
+# uploaded is fetched from: "fdroid" = f-droid.org, nothing = the mirrors, with apkget.
+# A new row is patched and listed.
 APPS="
 youtube        com.google.android.youtube             YouTube        MorpheApp/morphe-patches
 youtube-music  com.google.android.apps.youtube.music  YouTube-Music  MorpheApp/morphe-patches
@@ -73,10 +76,12 @@ reddit         com.reddit.frontpage                   Reddit         MorpheApp/m
 mygate         com.mygate.user                        mygate         bufferk/morphe-patches
 spotify        com.spotify.music                      Spotify        k4z3x0r/kazexor-patches
 truecaller     com.truecaller                         Truecaller     bufferk/morphe-patches
+protonvpn      ch.protonvpn.android.reproducible      ProtonVPN      hxreborn/morphe-patches   fdroid
 "
 
 # SHA-256 of each app's publisher signing certificate. An APK fetched with apkget from an
-# unofficial mirror is used only if it is signed with it, so a modified APK is rejected.
+# unofficial mirror (or from F-Droid) is used only if it is signed with it, so a modified APK
+# is rejected.
 # An app without a line here is never fetched (only uploaded APKs are used).
 # Read it from a stock APK with: python3 apk-cert.py <apk or apks/xapk/apkm>
 PUBLISHER_CERTS="
@@ -86,6 +91,7 @@ com.google.android.apps.photos         3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb67
 com.mygate.user                        50639f303e2376ba70ed5445f97fa08221e9abbe1ee2bde56ea58d953ac2d3c6
 com.spotify.music                      6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd
 com.truecaller                         7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae
+ch.protonvpn.android.reproducible      dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853
 "
 
 # repo whose latest release provides apkget when it is not installed
@@ -151,14 +157,18 @@ morphe() { java -jar "$cli_file" "$@"; }
 
 app_names() { awk 'NF { print $1 }' <<<"$APPS"; }
 
-# app_info <app>: sets package, apk_prefix, app_patches_repo, app_cert; fails for an unknown app
+# app_info <app>: sets package, apk_prefix, app_patches_repo, app_cert and fetch_from (what
+# fetch_apk uses: apkget or F-Droid); fails for an unknown app
 app_info() {
-    read -r _ package apk_prefix app_patches_repo < <(awk -v a="$1" '$1 == a' <<<"$APPS") &&
+    local source
+    read -r _ package apk_prefix app_patches_repo source < <(awk -v a="$1" '$1 == a' <<<"$APPS") &&
         [ -n "$package" ] || return 1
     app_cert=$(awk -v p="$package" '$1 == p { print $2 }' <<<"$PUBLISHER_CERTS")
+    fetch_from=apkget
+    [ "$source" != fdroid ] || fetch_from=F-Droid
 }
 
-# whether a missing stock APK of this app may be fetched with apkget
+# whether a missing stock APK of this app may be fetched ($fetch_from)
 can_fetch() { [ "${apkget:-auto}" != 0 ] && [ -n "$app_cert" ]; }
 
 setup() {
@@ -266,29 +276,51 @@ ensure_apkget() {
     apkget_bin=$PWD/$dir/apkget
 }
 
-# fetch_apk <version>: downloads $package <version> with apkget from unofficial mirrors and
-# keeps it as $apk_prefix-<version>.<ext> only if the publisher signed it (sets apk_filename)
-fetch_apk() {
-    local v=$1 dir path cert
-    command -v python3 >/dev/null || { out "${RED}apkget fallback needs python3${NC}"; return 1; }
+# apkget_apk <version> <dir>: downloads $package <version> with apkget from unofficial mirrors
+# to <dir>, sets path
+apkget_apk() {
     command -v unzip >/dev/null || command -v apkget >/dev/null ||
         { out "${RED}apkget fallback needs unzip${NC}"; return 1; }
     ensure_apkget || { out "${RED}apkget is not available for this system${NC}"; return 1; }
-    out "${BLUE}fetching $package $v with apkget (unofficial mirrors)${apkget_proxy:+ through the proxy}${NC}"
+    out "${BLUE}fetching $package $1 with apkget (unofficial mirrors)${apkget_proxy:+ through the proxy}${NC}"
+    path=$("$apkget_bin" ${apkget_proxy:+-proxy "$apkget_proxy"} -output "$2" -version "$1" "$package" | tail -n1)
+}
+
+# fdroid_apk <version> <dir>: downloads $package <version> from f-droid.org to <dir>, sets path.
+# The apks are named by version code, which its API gives for the versions it still has (about
+# the latest three).
+fdroid_apk() {
+    local json code
+    out "${BLUE}fetching $package $1 from F-Droid${NC}"
+    json=$(curl -fsSL --retry 3 "https://f-droid.org/api/v1/packages/$package") || return 1
+    code=$(jq -r --arg v "$1" '[.packages[] | select(.versionName == $v) | .versionCode] | max // empty' <<<"$json") || return 1
+    if [ -z "$code" ]; then
+        out "${RED}F-Droid has $package $(jq -r '[.packages[].versionName] | join(", ")' <<<"$json"), not $1${NC}"
+        return 1
+    fi
+    path=$2/${package}_$code.apk
+    download "https://f-droid.org/repo/${path##*/}" "$path"
+}
+
+# fetch_apk <version>: downloads $package <version> from $fetch_from (apkget or F-Droid) and
+# keeps it as $apk_prefix-<version>.<ext> only if the publisher signed it (sets apk_filename)
+fetch_apk() {
+    local v=$1 dir path="" cert get=apkget_apk
+    [ "$fetch_from" != F-Droid ] || get=fdroid_apk
+    command -v python3 >/dev/null || { out "${RED}fetching a stock apk needs python3${NC}"; return 1; }
     dir=$(mktemp -d)
-    if ! path=$("$apkget_bin" ${apkget_proxy:+-proxy "$apkget_proxy"} -output "$dir" -version "$v" "$package" |
-        tail -n1) || [ ! -f "$path" ]; then
-        out "${RED}apkget could not fetch $package $v${NC}"
+    if ! "$get" "$v" "$dir" || [ ! -f "$path" ]; then
+        out "${RED}$fetch_from could not fetch $package $v${NC}"
         rm -rf "$dir"
         return 1
     fi
     if ! cert=$(python3 "$script_dir/apk-cert.py" "$path"); then
-        out "${RED}$(basename "$path") from apkget has no APK signature: rejected${NC}"
+        out "${RED}$(basename "$path") from $fetch_from has no APK signature: rejected${NC}"
         rm -rf "$dir"
         return 1
     fi
     if [ "$cert" != "$app_cert" ]; then
-        out "${RED}$(basename "$path") from apkget is signed with $cert, not the publisher's $app_cert: rejected${NC}"
+        out "${RED}$(basename "$path") from $fetch_from is signed with $cert, not the publisher's $app_cert: rejected${NC}"
         rm -rf "$dir"
         return 1
     fi
@@ -404,7 +436,7 @@ list_versions() {
         elif [ "$use" = "$top" ]; then
             line="$use"
         elif can_fetch; then
-            line="$top fetched with apkget, else it stops (upload \`$apk_prefix-$top.apk\`)"
+            line="$top fetched with $fetch_from, else it stops (upload \`$apk_prefix-$top.apk\`)"
         elif [ -z "$assets" ]; then
             line="none: no \`stock-$app\` release in $apk_repo"
         else
@@ -527,7 +559,7 @@ main() {
 
         fetched=""
         if [ -z "$apk_version" ]; then
-            # 1. the newest supported version, uploaded  2. else fetched with apkget  3. else stop;
+            # 1. the newest supported version, uploaded  2. else fetched (fetch_apk)  3. else stop;
             # only with force=1: the newest uploaded supported version, else the newest uploaded apk
             newest=${supported[0]}
             if [ -n "$(asset_for "$newest")" ]; then
@@ -536,7 +568,7 @@ main() {
                 apk_version=$newest
                 fetched=1
             else
-                out "${RED}$what_to_patch $newest (the newest supported version) is not uploaded to https://github.com/$apk_repo/releases/tag/stock-$what_to_patch$(can_fetch && echo " and apkget could not fetch it")${NC}"
+                out "${RED}$what_to_patch $newest (the newest supported version) is not uploaded to https://github.com/$apk_repo/releases/tag/stock-$what_to_patch$(can_fetch && echo " and $fetch_from could not fetch it")${NC}"
                 out "${RED}  supported : ${supported[*]}${NC}"
                 out "${RED}  uploaded  : $(echo $available)${NC}"
                 out "${RED}upload $apk_prefix-$newest.apk (or .apkm) there, or run with force=1 to patch an older uploaded one${NC}"
@@ -563,7 +595,7 @@ main() {
             elif can_fetch && fetch_apk "$apk_version"; then
                 fetched=1
             else
-                die "$apk_prefix-$apk_version is not uploaded to $apk_repo release 'stock-$what_to_patch'$(can_fetch && echo " and apkget could not fetch it"), exiting!"
+                die "$apk_prefix-$apk_version is not uploaded to $apk_repo release 'stock-$what_to_patch'$(can_fetch && echo " and $fetch_from could not fetch it"), exiting!"
             fi
         fi
     fi
@@ -623,7 +655,7 @@ main() {
     # a mirror may serve another version than the one asked for
     if [ -n "$fetched" ] && [ -n "$patched_version" ] && [ "$patched_version" != "$apk_version" ]; then
         rm -f "$output_apk" "$apk_filename"
-        die "apkget fetched $patched_version instead of $apk_version, exiting!"
+        die "$fetch_from fetched $patched_version instead of $apk_version, exiting!"
     fi
     if [ "$applied" = 0 ]; then
         rm -f "$output_apk"

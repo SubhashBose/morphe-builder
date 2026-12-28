@@ -32,6 +32,10 @@ on:
         description: 'MyGate'
         type: boolean
         default: true
+      protonvpn:
+        description: 'Proton VPN (F-Droid version)'
+        type: boolean
+        default: true
       microg:
         description: 'MicroG-RE'
         type: boolean
@@ -39,10 +43,10 @@ on:
       versions:
         description: >-
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
-          google-photos, mygate), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
+          google-photos, mygate, protonvpn), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
           builds with a pinned version (youtube_legacy). A version
-          missing from its stock-<app> release is fetched with apkget. Apps not listed use
-          the newest supported version (uploaded, else apkget, else the build stops).
+          missing from its stock-<app> release is fetched (apkget, or F-Droid for protonvpn). Apps not listed use
+          the newest supported version (uploaded, else fetched, else the build stops).
         type: string
         default: ''
       force:

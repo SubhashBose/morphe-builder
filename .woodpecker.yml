@@ -28,4 +28,5 @@ matrix:
     - google-photos
     - reddit
     - mygate
+    - protonvpn
     # - spotify  # disabled for now, see PATCHES.md
