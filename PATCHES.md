@@ -97,7 +97,7 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | YouTube Music | YT Music Premium | Custom branding `customName` |
 | Google Photos | Photos Premium | Custom app name (`app_name`) |
 | MyGate | mygate Premium | Custom app name (`app_name`) |
-| Spotify | Spotify (not renamed) | - |
+| Spotify | Spotify Premium | Custom app name (`app_name`) |
 | Proton VPN | not renamed | - |
 
 ## YouTube Music and Google Photos
@@ -125,13 +125,8 @@ bundle used MicroG-RE but did not fix the certificate check.
 
 ## Spotify
 
-**Not built by CI for now** (it is not in `builds.json`): the patched app starts but shows no
-content, only "Something went wrong". Patch it by hand with `what_to_patch=spotify ./patch.sh`.
-To build it again, add `{ "name": "spotify", "app": "spotify", "args": "" }` to `builds.json`, a
-`spotify` checkbox to `ci.yml`'s inputs, and uncomment it in `.woodpecker.yml`.
-
 [KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)](https://github.com/k4z3x0r/kazexor-patches),
-48 Spotify patches, 45 on by default: ad and upsell removal (in-app promos, audio-ad slots and
+49 Spotify patches, 46 on by default: ad and upsell removal (in-app promos, audio-ad slots and
 muting, Home/Browse and playlist ads, Premium tab and banners), sleep timer, EQ, lyrics tools,
 listening stats, widgets, Android Auto and more. They are set up in Spotify's settings, in the
 **Aurora** settings hub; the full list is in the bundle's
@@ -139,13 +134,12 @@ listening stats, widgets, Android Auto and more. They are set up in Spotify's se
 Off by default:
 
 - **Spotify clone package**: would install beside the official app under another package name;
-- **Custom Spotify app name**: the launcher name stays "Spotify"; our **Custom app name** patch
-  (`"app_name"` in `builds.json`) is not used for Spotify, to rule it out as the cause of an empty
-  Home with "Something went wrong";
+- **Custom Spotify app name**: not needed, the launcher name comes from our **Custom app name**
+  patch (`"app_name": "Spotify Premium"` in `builds.json`);
 - **True Black OLED Audio Surface**: add `-e 'True Black OLED Audio Surface'` to the spotify
   `args` in `builds.json` to turn it on.
 
-Only Spotify **9.2.8.2987** is supported (bundle v1.152.0): upload `Spotify-9.2.8.2987.apk` to the
+Only Spotify **9.2.8.2987** is supported (bundle v1.167.1): upload `Spotify-9.2.8.2987.apk` to the
 `stock-spotify` release, or patch.sh fetches it with apkget (see README). **Restore Spotify APK
 Signature** makes Spotify's own signature checks pass on our re-signed build. The app keeps
 `com.spotify.music` and needs no MicroG: uninstall the official Spotify first (this deletes its
