@@ -78,6 +78,10 @@ jobs:
             echo '"null": "null" }' >> applist.json
             cd ..
             zip -e -P '${{ secrets.PAGEBALL_PASS }}' -r pageball.zip pageball/
+            # "<n> files, <bytes> bytes uncompressed, ...", from the zip's own list (needs no password)
+            size=$(unzip -Zt pageball.zip | awk '{ printf "%.1f MiB (%s bytes)", $3 / 1048576, $3 }')
+            echo "pageball content, uncompressed: $size"
+            printf '\nPageball content, uncompressed: **%s**\n' "$size" >> "$GITHUB_STEP_SUMMARY"
       
       - name: Release
         uses: softprops/action-gh-release@v2
