@@ -28,5 +28,6 @@ matrix:
     - google-photos
     - reddit
     - mygate
-    - spotify
     - protonvpn
+    - wisprflow
+    # - spotify  # disabled for now, see PATCHES.md

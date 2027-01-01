@@ -32,12 +32,12 @@ on:
         description: 'MyGate'
         type: boolean
         default: true
-      spotify:
-        description: 'Spotify'
-        type: boolean
-        default: true
       protonvpn:
         description: 'Proton VPN (F-Droid version)'
+        type: boolean
+        default: true
+      wisprflow:
+        description: 'Wispr Flow'
         type: boolean
         default: true
       microg:
@@ -47,7 +47,7 @@ on:
       versions:
         description: >-
           Stock versions to build, per app (patch.sh names: youtube, youtube-music,
-          google-photos, mygate, spotify, protonvpn), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
+          google-photos, mygate, protonvpn, wisprflow), e.g. "mygate=7.42.0 youtube=21.40.1"; not for
           builds with a pinned version (youtube_legacy). A version
           missing from its stock-<app> release is fetched (apkget, or F-Droid for protonvpn). Apps not listed use
           the newest supported version (uploaded, else fetched, else the build stops).

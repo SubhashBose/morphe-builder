@@ -1,6 +1,6 @@
 # morphe-builder
 
-Builds patched YouTube, YouTube Music, Google Photos, MyGate, Spotify and Proton VPN apks with the
+Builds patched YouTube, YouTube Music, Google Photos, MyGate, Proton VPN and Wispr Flow apks with the
 [Morphe CLI](https://github.com/MorpheApp/morphe-desktop) and Morphe patch bundles,
 on GitHub Actions or by hand.
 
@@ -41,11 +41,11 @@ prefix, patches repo). A row added there can be patched and is listed by `--list
 
 | variable | default | meaning |
 |---|---|---|
-| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify`, `truecaller`, `protonvpn` or `custom` |
+| `what_to_patch` | `youtube` | `youtube`, `youtube-music`, `google-photos`, `reddit`, `mygate`, `spotify`, `truecaller`, `protonvpn`, `wisprflow` or `custom` |
 | `apk_version` | newest supported: uploaded, else fetched (apkget or F-Droid), else stop | stock version to patch |
 | `apk_filename` | | local stock apk/apkm/xapk/apks; needed for `custom`, skips the download otherwise |
 | `apk_repo` | `$GITHUB_REPOSITORY` or `SubhashBose/morphe-builder` | repo whose releases (`stock-<app>`) hold the stock apks |
-| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate, truecaller), `k4z3x0r/kazexor-patches` (spotify), `hxreborn/morphe-patches` (protonvpn) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
+| `patches_repo` | from the `APPS` table: `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced` (photos), `bufferk/morphe-patches` (mygate, truecaller), `k4z3x0r/kazexor-patches` (spotify), `hxreborn/morphe-patches` (protonvpn), `XBadFellaX/BadFella-Patches` (wisprflow) | GitHub repo of the `.mpp` bundle, or a local `.mpp` file |
 | `patches_tag`, `cli_tag` | latest release | pin a patches / CLI release tag, e.g. `v2.5.0` |
 | `force` | `0` | `1` = patch a version the bundle does not support: `apk_version` or a local `apk_filename`; without `apk_version`, when the newest supported version is neither uploaded nor fetched, an older uploaded one (the newest supported, else the newest) |
 | `output_name` | `<app>` | name in the output file `morphe-<name>-<version>.apk`, e.g. `yt-music` |
@@ -97,7 +97,7 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 ## GitHub Actions
 
 - **CI** (`ci.yml`): builds youtube, youtube-black, youtube_legacy, music (youtube-music),
-  photos (google-photos), mygate, spotify and protonvpn, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+  photos (google-photos), mygate, protonvpn and wisprflow, and downloads [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
   The builds (name, patch.sh app, extra Morphe arguments, launcher name, whether on the page,
   pinned stock version) are in `builds.json`. **youtube_legacy** is youtube pinned to
   YouTube 21.23.492, the newest the patches support that runs on Android 9 (e.g. Fire OS 7
@@ -148,9 +148,9 @@ app keeps your value. Use `defaults_file=path/to/file.txt` for another file, or
 When the bundle moves to a new app version, upload the stock apk
 (`YouTube-<version>.apk`, `YouTube-Music-<version>.apk`, `Google-Photos-<version>.apk`,
 `mygate-<version>.apk`, `Spotify-<version>.apk`, `Truecaller-<version>.apk`,
-`ProtonVPN-<version>.apk`, or `.apkm`) to the
+`ProtonVPN-<version>.apk`, `WisprFlow-<version>.apk`, or `.apkm`) to the
 release tagged `stock-youtube`, `stock-youtube-music`, `stock-google-photos`, `stock-mygate`,
-`stock-spotify`, `stock-truecaller` or `stock-protonvpn`. `patch.sh` stops if
+`stock-spotify`, `stock-truecaller`, `stock-protonvpn` or `stock-wisprflow`. `patch.sh` stops if
 the apk is a different app than expected. The CI log lists the supported versions when none is uploaded.
 
 ### Build releases
@@ -203,5 +203,6 @@ turns fetching off, from F-Droid too (only uploaded apks are used).
 Patch bundles: [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches),
 [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) (Google Photos),
 [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (MyGate, Truecaller),
-[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (Proton VPN) and
+[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (Proton VPN),
+[XBadFellaX/BadFella-Patches](https://github.com/XBadFellaX/BadFella-Patches) (Wispr Flow) and
 **KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)** (Spotify).

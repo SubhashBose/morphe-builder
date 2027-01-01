@@ -11,6 +11,7 @@ Patch bundles used by `patch.sh`:
 | Spotify (`com.spotify.music`) | [k4z3x0r/kazexor-patches](https://github.com/k4z3x0r/kazexor-patches) (community bundle, KazeXor Patches — k4z3x0r) | 9.2.8.2987 |
 | Truecaller (`com.truecaller`) | [bufferk/morphe-patches](https://github.com/bufferk/morphe-patches) (community bundle) | 26.10.6 |
 | Proton VPN, F-Droid version (`ch.protonvpn.android.reproducible`) | [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (community bundle) | 5.22.38.0, 5.22.3.0 |
+| Wispr Flow (`com.wispr.flowapp`) | [XBadFellaX/BadFella-Patches](https://github.com/XBadFellaX/BadFella-Patches) (community bundle) | 2.9.1, 2.9.0 |
 
 Check the current list with:
 
@@ -99,6 +100,7 @@ launcher name of apps whose bundle has no **Custom branding** patch.
 | MyGate | mygate Premium | Custom app name (`app_name`) |
 | Spotify | Spotify Premium | Custom app name (`app_name`) |
 | Proton VPN | not renamed | - |
+| Wispr Flow | Wispr Flow Premium | Custom app name (`app_name`) |
 
 ## YouTube Music and Google Photos
 
@@ -124,6 +126,11 @@ It was switched from tokudai-vs/tokudai-patches, whose builds showed no notifica
 bundle used MicroG-RE but did not fix the certificate check.
 
 ## Spotify
+
+**Not built by CI for now** (it is not in `builds.json`). Patch it by hand with
+`what_to_patch=spotify ./patch.sh`. To build it again, add
+`{ "name": "spotify", "app": "spotify", "args": "", "app_name": "Spotify Premium" }` to
+`builds.json`, a `spotify` checkbox to `ci.yml`'s inputs, and uncomment it in `.woodpecker.yml`.
 
 [KazeXor Patches — k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)](https://github.com/k4z3x0r/kazexor-patches),
 49 Spotify patches, 46 on by default: ad and upsell removal (in-app promos, audio-ad slots and
@@ -189,6 +196,20 @@ The stock apk is `ProtonVPN-<version>.apk` in the `stock-protonvpn` release, if 
 else it is fetched from F-Droid. It is one apk for all CPU types, for Android 8 and newer. It
 needs no MicroG. Uninstall the F-Droid app with the same package first; the Play Store app can
 stay.
+
+## Wispr Flow
+
+[XBadFellaX/BadFella-Patches](https://github.com/XBadFellaX/BadFella-Patches) (GPL-3.0) has 5
+Wispr Flow patches, all on by default and used as they are: **Unlimited words** (no weekly word
+limit), **Unlock Pro status**, **Dark mode**, **Voice input method** (Wispr Flow as a system
+voice input, for a keyboard's mic key) and **Play Store install source** (needed: the app's
+Play licensing check otherwise rejects a re-signed build). To turn one off, e.g. dark mode, add
+`-d 'Dark mode'` to the wisprflow `args` in `builds.json`.
+
+Supported: **2.9.1** and **2.9.0** (bundle v3.2.1), for Android 13 and newer. Wispr Flow ships as
+a bundle: upload `WisprFlow-2.9.1.apkm` to the `stock-wisprflow` release, or patch.sh fetches it
+with apkget. The app keeps `com.wispr.flowapp` and needs no MicroG. Uninstall the official Wispr
+Flow first.
 
 ## Installing
 

@@ -7,7 +7,7 @@
 #
 # Settings (all optional, pass as environment variables):
 #
-#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | truecaller | protonvpn | custom
+#   what_to_patch     youtube (default) | youtube-music | google-photos | reddit | mygate | spotify | truecaller | protonvpn | wisprflow | custom
 #                     (the apps are in APPS below)
 #   apk_version       stock app version to patch. Default: the newest version the patches
 #                     support, from the stock APK release, else fetched with apkget (or
@@ -77,6 +77,7 @@ mygate         com.mygate.user                        mygate         bufferk/mor
 spotify        com.spotify.music                      Spotify        k4z3x0r/kazexor-patches
 truecaller     com.truecaller                         Truecaller     bufferk/morphe-patches
 protonvpn      ch.protonvpn.android.reproducible      ProtonVPN      hxreborn/morphe-patches   fdroid
+wisprflow      com.wispr.flowapp                      WisprFlow      XBadFellaX/BadFella-Patches
 "
 
 # SHA-256 of each app's publisher signing certificate. An APK fetched with apkget from an
@@ -92,6 +93,7 @@ com.mygate.user                        50639f303e2376ba70ed5445f97fa08221e9abbe1
 com.spotify.music                      6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd
 com.truecaller                         7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae
 ch.protonvpn.android.reproducible      dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853
+com.wispr.flowapp                      0f0f93d294c479ccd0ddce1bad232af5640c1faaa468612869c2208d7714c432
 "
 
 # repo whose latest release provides apkget when it is not installed

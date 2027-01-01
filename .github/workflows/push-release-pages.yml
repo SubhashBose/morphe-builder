@@ -51,7 +51,7 @@ jobs:
           done
           rm -rf dl releases.json
           [ "$found" -gt 0 ] || { echo "::error::no app release found"; exit 1; }
-          ls -l *.apk
+          ls -lh *.apk
           tag=$(date +%Y-%m-%d_%H%M%S)
           echo "tag=$tag" >> $GITHUB_OUTPUT
 

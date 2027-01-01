@@ -11,7 +11,7 @@
     "app_name": "Photos Premium" },
   { "name": "mygate", "app": "mygate", "args": "",
     "app_name": "mygate Premium" },
-  { "name": "spotify", "app": "spotify", "args": "",
-    "app_name": "Spotify Premium" },
-  { "name": "protonvpn", "app": "protonvpn", "args": "" }
+  { "name": "protonvpn", "app": "protonvpn", "args": "" },
+  { "name": "wisprflow", "app": "wisprflow", "args": "",
+    "app_name": "Wispr Flow Premium" }
 ]
